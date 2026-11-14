@@ -362,17 +362,18 @@ $ md5sum docs/99-交付自检.md docs/99-delivery-selfcheck.md
 
 | 项 | 值 |
 | --- | --- |
-| 本单主提交 hash | `__COMMIT_HASH__` |
+| 本单主提交 hash | `7aa37790b654025dd4594a13d303ccfee6780a11` |
 | 该提交包含 | 本单全部改动：`README.md` / `docs/00-架构总览.md` / `docs/07-踩坑实录.md` / `docs/08-与手册对照.md` / `docs/99-交付自检.md` / `docs/99-delivery-selfcheck.md` / `docs/99-delivery-selfcheck-reverify.md` / `docs/evidence/*` / `NOTICE` / `packages/acceptance/*` / `run_all_checks.sh` |
 | push | **没有 push**（`git remote` 为空，未 `git remote add`） |
 | 改上游真源 | **没有**（`/root/astrbot/data`、`foreman-plane` 只读引用，未改） |
+| 记录本 hash 的提交 | 本文件的 hash 回填提交（只改本文第 8 节这一处）：`git log --oneline -1` 可查。其 hash 不写回本文件（自我引用会无限循环），写在交付说明里 |
 
 复核命令：
 
 ```bash
 cd /root/Documents/deepseek-harness/default-workspace/personal-agent-lab
 git log --oneline -3
-git show --stat __COMMIT_HASH__
+git show --stat 7aa37790b654025dd4594a13d303ccfee6780a11
 git remote -v        # 期望：空输出
 ```
 
