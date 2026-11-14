@@ -1,0 +1,42 @@
+NOTICE —— personal-agent-lab 的第三方出处与许可声明
+===================================================
+
+本仓库（personal-agent-lab）自身的代码是**个人学习用**的产物，未指定许可证，
+也**不 push** 到任何远端。本文件只声明本仓库**引用**（而非复制）的第三方材料。
+
+1) 阿里云《AI Agent Handbook》
+-----------------------------
+许可：Apache License 2.0
+本机离线副本：
+  /root/astrbot/data/workspaces/napcat-onebot_<session>/refs/ai-agent-handbook/repo/
+  （<session> 段含本机 QQ 号，此处脱敏；用
+   `ls -d /root/astrbot/data/workspaces/napcat-onebot_*/refs/ai-agent-handbook/repo` 可定位）
+许可证原文：上述副本内的 LICENSE 文件。
+
+本仓库**未复制**手册正文。docs/08-与手册对照.md 中引用了 8 句 ≤30 字的短句，
+每句都注明了出处文件与章节；这 8 句已逐句回离线副本做**子串**核对，
+核对输出留档在 docs/evidence/handbook_quote_check.txt（结果：0 条不一致）。
+
+2) foreman-plane
+----------------
+许可：MIT License，v0.2.0
+出处：https://github.com/Anthony-Vivalink/foreman-plane
+
+本仓库引用其 CLI、任务卡契约与验收语义的**行为描述**，未复制其源码。
+本仓库 packages/acceptance/ 下的 acceptance_spec.py 是一份**独立重写**的
+同语义实现（用于学习与逐样本比对），不是复制品。
+
+3) 本机生产侧模块（只引用位置与行号）
+------------------------------------
+/root/astrbot/data/tasks/acceptance_spec.py、task_ledger.py、
+/root/astrbot/data/plugins/astrbot_plugin_dsh_task/main.py、
+/root/foreman-tasks/venv/lib/python3.10/site-packages/foreman_plane/acceptance.py
+
+这些是本机运行中的文件，本仓库**只引用它们的位置、行号与行为**，
+未复制其源码进仓库（packages/acceptance/ 那份是独立重写，见第 2 条说明）。
+
+4) 脱敏口径
+-----------
+本仓库任何文件都不包含：真实密钥 / token / 账号、用户 QQ 号与会话 ID、
+米游语料正文、股票标的与实盘数据。涉及会话目录的路径一律写成
+`napcat-onebot_<session>`，涉及的产物路径只写相对路径。

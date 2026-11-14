@@ -1,0 +1,29 @@
+# 探针 2 · 沙箱里 /tmp 是私有 tmpfs、PID 命名空间被 unshare
+# 采集时间：2026-11-14 19:40:46 CST  |  采集位置：DSH 沙箱内（workspace-write）
+
+$ pgrep -af bwrap | head -1 | cut -c1-200        # 本会话自己的沙箱命令行
+1 bwrap --ro-bind / / --dev /dev --unshare-pid --proc /proc --die-with-parent --tmpfs /tmp --bind /root/Documents/deepseek-harness/default-workspace /root/Documents/deepseek-harness/default-workspace 
+
+# 三个关键 flag：--ro-bind / /   整机只读（cwd 之外写不了）
+#                 --unshare-pid    PID 命名空间隔离（宿主进程看不见）
+#                 --tmpfs /tmp     /tmp 是**本会话私有**的空 tmpfs，不是宿主的 /tmp
+
+$ df -h /tmp
+Filesystem      Size  Used Avail Use% Mounted on
+tmpfs           7.7G     0  7.7G   0% /tmp
+
+$ grep ' /tmp ' /proc/self/mountinfo
+1560 1510 0:98 / /tmp rw,nosuid,nodev,relatime - tmpfs tmpfs rw,mode=755,inode64
+
+$ ls -A /tmp | wc -l        # 私有 tmpfs 里啥也没有
+0
+
+# 宿主 astrbot 进程（journalctl 证明它活着）在沙箱里 ps 不到：
+$ ps -o pid,cmd -p 3116964 | tail -n +2 | wc -l
+0
+$ journalctl -u astrbot --no-pager -n 1 | cut -c1-90   # 同一个 PID 在宿主日志里活着
+Nov 14 19:38:46 hcss-ecs-2d9c start_astrbot.sh[3116964]: [19:38:46.805] [Core] [INFO] [run
+
+# 结论：沙箱里的 /tmp 不是宿主的 /tmp（--tmpfs 覆盖了 --ro-bind / / 里的 /tmp），
+#        宿主进程也不可见（--unshare-pid）。核验脚本若把产物写宿主 /tmp、
+#        或靠 ps/jq 去抓宿主进程，在沙箱内必然「查不到」，而不是「不存在」。

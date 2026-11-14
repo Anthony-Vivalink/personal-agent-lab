@@ -54,15 +54,20 @@
 ```
 personal-agent-lab/
 ├── README.md                    ← 本文件
+├── NOTICE                       ← 第三方材料的出处与许可声明
 ├── run_all_checks.sh            ← 一条命令跑完本仓库全部自检
 ├── docs/
 │   ├── 00-架构总览.md            ← 数据流全景，每条结论带证据指针
-│   └── 07-踩坑实录.md            ← 5 条本机真实踩坑（现象→根因→修法→证据）
+│   ├── 07-踩坑实录.md            ← 11 条本机真实踩坑（现象→根因→修法→证据）
+│   ├── 08-与手册对照.md          ← 与《AI Agent Handbook》8 组对照
+│   ├── 99-交付自检.md            ← 本轮交付自检（产出清单 / 测试输出 / 证据指针）
+│   ├── 99-delivery-selfcheck.md ← 上一行的 ASCII 孪生（规避验收路径正则，见踩坑⑥）
+│   └── evidence/                ← 探针原始输出留档（.txt，可原样复跑）
 ├── packages/
 │   └── acceptance/
 │       ├── acceptance_spec.py    ← 验收判据参考实现（语义与生产侧一字对齐）
 │       ├── parity_check.py       ← 与外部实现逐样本比对的护栏
-│       ├── test_acceptance_spec.py ← 14 条单测
+│       ├── test_acceptance_spec.py ← 33 条单测（标准库 unittest，pytest 可直接收集）
 │       └── parity_output.txt     ← 比对结果留档
 └── examples/
     └── fake-agent/
@@ -86,10 +91,29 @@ bash run_all_checks.sh
 
 # 只跑闭环演示
 bash examples/fake-agent/run_demo.sh
+
+# 只跑判据单测（本机没装 pytest，用标准库 unittest 等价跑；详见 docs/99-交付自检.md 第 1 节）
+cd packages/acceptance && python3 -m unittest discover -s . -p 'test_*.py'
 ```
 
 演示脚本默认会**清空本地实验台账**（`examples/fake-agent/.foreman-home/`）后重跑一遍；想保留上一次台账就 `KEEP_LEDGER=1 bash examples/fake-agent/run_demo.sh`。
 `FOREMAN_HOME` 指向的是**仓库自己的实验目录**，不会碰生产台账（生产台账在 `/root/foreman-tasks/home/ledger.jsonl`）。
+
+### 4.1 命名与验收约定（写死，不许含糊）
+
+1. **验收路径段必须全 ASCII**：生产侧契约正则 `^[A-Za-z0-9_\-./~]{1,200}$`
+   （`/root/astrbot/data/tasks/acceptance_spec.py:91`）**不收任何非 ASCII 字符** ——
+   路径里只要有一个中文文件名，判据在**读文件之前**就被判 `acceptance_invalid`，
+   产物再合格也没用（坑见 `docs/07-踩坑实录.md` ⑥）。
+   所以：**验收串指向 ASCII 文件名**；中文名只作**可读副本**保留。
+2. **ASCII 孪生文件必须逐字一致**：`docs/99-交付自检.md` 与 `docs/99-delivery-selfcheck.md`
+   是同一份内容的两个文件名（ASCII 那份给验收串用，中文那份给人看）。
+   **改一份就必须同步另一份**，改完跑 `md5sum docs/99-*.md` 复核。
+3. **`contains` 的值一律不带引号**：`contains="中文串"` 会先按带引号的字面量去找；
+   生产侧虽有「剥两端成对引号」的兜底（`acceptance_spec.py` 的 contains 分支），
+   但规范仍以**不带引号**为准。
+4. **每条结论必须带本机证据指针**（文件:行号，或能原样复跑的命令）；
+   指不出来的一律不写 —— 这是本仓库唯一不许商量的硬纪律。
 
 ---
 
@@ -206,8 +230,11 @@ bare_path            True   None                         Y
 | --- | --- | --- |
 | README + 架构总览 + 踩坑实录 | 已完成 | 本仓库 `docs/` |
 | fake-agent 闭环真跑通 | 已完成 | `examples/fake-agent/demo_run.log`（73 行原始输出） |
-| 判据参考实现 + 单测 + 逐样本比对 | 已完成 | `packages/acceptance/parity_output.txt`（10 样本 0 差异）、14 条单测全绿 |
-| 第二轮（更多踩坑 / 与手册对照 / 交付自检） | 未做 | 任务卡 `pal_next_task_card.md`（本机 `plans/` 下）留待后续 |
+| 判据参考实现 + 单测 + 逐样本比对 | 已完成 | `packages/acceptance/parity_output.txt`（18 样本 0 差异）、33 条单测全绿 |
+| 第二轮：踩坑实录续写 | 已完成 | `docs/07-踩坑实录.md` 第二轮新增 ⑥-⑪ 共 6 条（第一轮 ①-⑤ 原样保留） |
+| 第二轮：与手册对照 | 已完成 | `docs/08-与手册对照.md` 8 组对照，8 句引用逐句回原文核对 0 不一致 |
+| 第二轮：交付自检 | 已完成 | `docs/99-交付自检.md`（含 pytest 缺失的真实报错、等价跑法与真实输出） |
+| 第二轮：判据实现加固 | 已完成 | `packages/acceptance/acceptance_spec.py` 的 contains 分支回填 matched/matched_value（语义未改） |
 
 ---
 
@@ -223,12 +250,13 @@ bare_path            True   None                         Y
 | 股票标的、实盘/模拟仓数据、行情快照 | 脱敏 + 与学习无关 | 股票归 `stock/`；本仓库只把「股票项目」列为 L3 的一层 |
 | 面板 API 的自签 JWT 细节（HS256 payload 结构等） | 脱敏红线 | 本仓库不涉及面板调用 |
 | `astrbot_plugin_dsh_task/main.py` 的代码 | 架构耦合（依赖 `astrbot.api`），任务明确要求只作参考 | 只在文档里引用它的**位置与行号** |
-| 阿里云《AI Agent Handbook》原文 | 版权（Apache-2.0，允许引用但需保留声明） | 本仓库只保留出处声明，不复制章节正文；对照表留给后续任务卡 |
+| 阿里云《AI Agent Handbook》原文 | 版权（Apache-2.0，允许引用但需保留声明） | 只引用 8 句 ≤30 字短句并注明出处，不复制章节正文；核对结果见 `docs/evidence/handbook_quote_check.txt` |
+| 验收判据路径含中文时的**修法**（改上游正则） | 授权范围不含 `/root/astrbot/data` | 只在本仓库侧规避（ASCII 孪生文件），改法写进 `docs/07-踩坑实录.md` ⑥ 的「修法」栏 |
 
 ---
 
 ## 8. 出处与许可
 
 - **foreman-plane**：<https://github.com/Anthony-Vivalink/foreman-plane>，MIT License，v0.2.0。本仓库引用它的 CLI、任务卡契约与验收语义，未复制其源码。
-- **阿里云《AI Agent Handbook》**：Apache License 2.0。本机离线副本位于 `/root/astrbot/data/workspaces/napcat-onebot_<session>/refs/ai-agent-handbook/repo/`（`<session>` 段含本机 QQ 号，此处脱敏；用 `ls -d /root/astrbot/data/workspaces/napcat-onebot_*/refs/ai-agent-handbook/repo` 可定位）。本仓库未复制其正文。
+- **阿里云《AI Agent Handbook》**：Apache License 2.0。本机离线副本位于 `/root/astrbot/data/workspaces/napcat-onebot_<session>/refs/ai-agent-handbook/repo/`（`<session>` 段含本机 QQ 号，此处脱敏；用 `ls -d /root/astrbot/data/workspaces/napcat-onebot_*/refs/ai-agent-handbook/repo` 可定位）。本仓库未复制其正文，只引用 8 句 ≤30 字短句并注明出处文件与章节；完整声明见 `NOTICE`。
 - 本仓库自身的代码：个人学习用，未指定许可证，也**不 push**。

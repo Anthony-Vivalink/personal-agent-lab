@@ -1,0 +1,17 @@
+# 探针 4 · docs/08 里引用的手册原文逐句回原文核对
+# 采集时间：2026-11-14 19:42:32 CST
+# 方法：把 docs/08-与手册对照.md 里所有「> 「...」」形式的引用抽出来，
+#       拿离线副本的全部 .md 逐个做**子串**匹配，并回出命中文件与行号。
+
+文档里引用了 8 句手册原文，逐句回原文核对：
+  OK  len=17  06-case-study/Personal Agent 专题/关于DeepSeek的SuperAgent，以及我们的实践.md  L374
+  OK  len=13  06-case-study/Personal Agent 专题/关于DeepSeek的SuperAgent，以及我们的实践.md  L102
+  OK  len=24  06-case-study/Personal Agent 专题/关于DeepSeek的SuperAgent，以及我们的实践.md  L426
+  OK  len=13  06-case-study/Personal Agent 专题/关于DeepSeek的SuperAgent，以及我们的实践.md  L198
+  OK  len=27  04-governance/第 13 章　Agent 的可观测性.md  L514
+  OK  len=14  04-governance/第 16 章　Agent 行为生成与质量验证.md  L338
+  OK  len=18  03-run/第 07 章　Agent 运行时与沙箱/第 07 章　Agent 运行时与沙箱.md  L13
+  OK  len=23  06-case-study/Personal Agent 专题/关于DeepSeek的SuperAgent，以及我们的实践.md  L214
+不一致条数: 0
+
+手册出处声明：Apache License 2.0（离线副本 repo/LICENSE）；本仓库只引用短句，不复制正文。

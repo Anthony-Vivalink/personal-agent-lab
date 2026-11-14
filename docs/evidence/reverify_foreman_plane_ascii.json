@@ -1,0 +1,43 @@
+{
+  "ok": true,
+  "path": "/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/docs/99-delivery-selfcheck.md",
+  "checks": [
+    {
+      "name": "exists",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "min_bytes",
+      "expected": 2500,
+      "actual": 22089,
+      "ok": true
+    },
+    {
+      "name": "contains",
+      "expected": "pytest",
+      "actual": null,
+      "ok": true
+    },
+    {
+      "name": "contains",
+      "expected": "全部通过",
+      "actual": null,
+      "ok": true
+    },
+    {
+      "name": "contains",
+      "expected": "踩坑",
+      "actual": null,
+      "ok": true
+    },
+    {
+      "name": "contains",
+      "expected": "对照",
+      "actual": null,
+      "ok": true
+    }
+  ],
+  "reason": null
+}

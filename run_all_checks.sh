@@ -12,7 +12,10 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FAIL=0
 
 echo "########## 1) 判据实现单测 ##########"
-( cd "$HERE/packages/acceptance" && python3 -m unittest test_acceptance_spec ) || FAIL=1
+# 说明：本机没装 pytest（真实报错见 docs/99-交付自检.md 第 2 节），且授权范围禁止装依赖，
+#      所以用标准库 unittest 等价跑。测试类继承 unittest.TestCase、文件名 test_*.py，
+#      将来装上 pytest，同一批用例可以被 pytest 直接收集，不需要改写。
+( cd "$HERE/packages/acceptance" && python3 -m unittest discover -s . -p 'test_*.py' ) || FAIL=1
 echo
 
 echo "########## 2) 与外部实现逐样本比对 ##########"

@@ -31,8 +31,25 @@ contains 的**两级匹配**
 
 为什么要有第 2 级：派单方常把中文子串写成 ``contains="谱系矩阵"``，旧逻辑把
 引号当字面量去匹配 → 0 命中 → 产物明明合格却被判 fail（假失败）。
-兜底命中时 ``checks`` 里那条会多两个字段：``matched="stripped_quotes"`` 与
-``matched_value=<剥后的子串>``，便于事后审计。
+
+命中证据一律回填（2026-11-14 第二轮加）
+--------------------------------------
+``checks`` 里那条 contains 判据**无论哪一级命中**，都回填可审计字段：
+
+    matched="literal"          原样命中（值逐字出现在产物里）
+    matched="stripped_quotes"  剥掉两端成对引号后命中
+    matched="none"             没命中（显式记录「没命中」，不静默）
+
+    matched_value=<实际用于匹配的子串>   仅在命中时出现
+
+动机：foreman 侧那份实现的 contains 分支里 ``actual`` 是**恒为 None** 的展示层
+字段（真正的判断是 ``passed = str(expected) in text``），所以「actual=None 且
+ok=True」不是假通过，但**命中证据不可见** —— 与本仓库踩坑②「判定逻辑凭空造
+证据」同族风险：读者看到 ok=True 却拿不出「到底命中了什么」。
+
+本仓库的做法：命中与否都显式留痕。**判定语义（ok / reason）一字未改**，
+只多回填审计字段；与外部基准的逐样本比对（``parity_check.py``）会把命中级别
+归一后一起比，防止「审计字段」悄悄变成「语义漂移」。
 
 另有一处**收紧**：expected 为空串（``contains=`` 后面什么都没有）判不通过 ——
 旧行为是空串恒真（vacuous pass），属于畸形判据静默放行，按 fail-closed 处理。
@@ -218,15 +235,28 @@ def _verify_impl(raw_path, criteria, exit_code, base_dir):
             raw = str(expected)
             record_expected = raw
             if not raw:
+                # 畸形判据：期望值为空（contains= 后面什么都没有）→ 空串恒真，
+                # 判不通过（fail-closed），不让畸形判据静默放行。
                 passed = False
-                check_extra = {"note": "期望值为空（畸形判据），fail-closed 判不通过"}
+                check_extra = {
+                    "matched": "none",
+                    "note": "期望值为空（畸形判据），fail-closed 判不通过",
+                }
             else:
+                # 第一级：原样匹配（与旧行为逐字一致）
                 passed = raw in text
-                if not passed:
+                if passed:
+                    # 命中也要留痕：原样命中（literal）
+                    check_extra = {"matched": "literal", "matched_value": raw}
+                else:
+                    # 第二级：剥掉两端成对引号再匹配一次（派单方常写 contains="中文串"）
                     stripped = _strip_paired_quotes(raw)
                     if stripped is not None and stripped in text:
                         passed = True
                         check_extra = {"matched": "stripped_quotes", "matched_value": stripped}
+                    else:
+                        # 显式记录「没命中」，不留空白让人猜
+                        check_extra = {"matched": "none"}
         elif key == "exit_code":
             wanted = _as_int(expected)
             actual = exit_code

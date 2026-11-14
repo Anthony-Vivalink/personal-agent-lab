@@ -1,0 +1,108 @@
+########## 1) 判据实现单测 ##########
+.................................
+----------------------------------------------------------------------
+Ran 33 tests in 0.005s
+
+OK
+
+########## 2) 与外部实现逐样本比对 ##########
+sample               ok     reason                       命中级别         一致
+plain                True   None                         literal/literal Y
+quoted               True   None                         stripped_quotes Y
+quoted_cn            True   None                         stripped_quotes Y
+empty_contains       False  acceptance_criterion_failed  none         Y
+missing_file         False  artifact_missing             -            Y
+sha_mismatch         False  acceptance_criterion_failed  -            Y
+unknown_criterion    False  acceptance_unknown_criterion -            Y
+exit_code_ok         True   None                         -            Y
+exit_code_bad        False  acceptance_criterion_failed  -            Y
+bare_path            True   None                         -            Y
+quoted_ascii_single  True   None                         stripped_quotes Y
+quoted_cjk_double    True   None                         stripped_quotes Y
+quoted_cjk_single    True   None                         stripped_quotes Y
+empty_quoted_value   False  acceptance_criterion_failed  none         Y
+contains_miss        False  acceptance_criterion_failed  none         Y
+min_bytes_exact      True   None                         -            Y
+min_bytes_over       False  acceptance_criterion_failed  -            Y
+sha_match            True   None                         -            Y
+
+样本 18 条，差异 0 条
+→ 与外部实现逐样本一致（含命中级别归一比对）。
+
+########## 3) fake-agent 闭环演示 ##########
+foreman-plane CLI: /root/foreman-tasks/venv/bin/foreman-plane
+== 0. 重置本地实验台账（/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/examples/fake-agent/.foreman-home）==
+FOREMAN_HOME=/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/examples/fake-agent/.foreman-home
+FOREMAN_HOME: /root/Documents/deepseek-harness/default-workspace/personal-agent-lab/examples/fake-agent/.foreman-home
+ledger: /root/Documents/deepseek-harness/default-workspace/personal-agent-lab/examples/fake-agent/.foreman-home/ledger.jsonl
+runs_dir: /root/Documents/deepseek-harness/default-workspace/personal-agent-lab/examples/fake-agent/.foreman-home/runs
+timeout_s: 900
+default_agent: generic
+agents: claude, codex, dsh, fake, generic
+
+== 1. 上游任务 T-20261114-9002（无依赖，应放行并通过） ==
+task_id: T-20261114-9002
+ok: True
+verdict: pass
+acceptance_ok: True
+exit_code: 0
+[exit_code=0]
+
+== 2. 下游任务 T-20261114-9001（依赖 9002，闸门放行后执行并通过） ==
+task_id: T-20261114-9001
+ok: True
+verdict: pass
+acceptance_ok: True
+exit_code: 0
+[exit_code=0]
+
+== 3. 重复派单 T-20261114-9001（应被 duplicate_task 拦下） ==
+task_id: T-20261114-9001
+ok: False
+blocked: duplicate_task
+[exit_code=2]
+
+== 4. 依赖不存在的 T-20261114-9003（应被依赖闸门拦下） ==
+task_id: T-20261114-9003
+ok: False
+blocked: dependency_unknown
+missing: T-20261114-9009
+[exit_code=2]
+
+== 5. 再派一次 T-20261114-9003（注意：不是 duplicate_task —— blocked 不算已派单） ==
+task_id: T-20261114-9003
+ok: False
+blocked: dependency_unknown
+missing: T-20261114-9009
+[exit_code=2]
+
+== 6. 台账事件流：T-20261114-9001 ==
+{"ts": "2026-11-14T12:06:38.015812+00:00", "event": "dispatch", "task_id": "T-20261114-9001", "actor": "lab", "depends_on": ["T-20261114-9002"], "needs_api": [], "acceptance": "out/analysis_note.md::min_bytes=400::contains=结论::contains=闭环", "needs_api_pending": false, "agent": "fake", "workdir": "/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/examples/fake-agent", "force": false, "detail": {"depends_on": ["T-20261114-9002"], "needs_api": [], "acceptance": "out/analysis_note.md::min_bytes=400::contains=结论::contains=闭环", "needs_api_pending": false, "agent": "fake", "workdir": "/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/examples/fake-agent", "force": false}}
+{"ts": "2026-11-14T12:06:38.017589+00:00", "event": "running", "task_id": "T-20261114-9001", "actor": "lab", "agent": "fake", "detail": {"agent": "fake"}}
+{"ts": "2026-11-14T12:06:38.043598+00:00", "event": "done", "task_id": "T-20261114-9001", "actor": "lab", "verdict": "pass", "acceptance_ok": true, "exit_code": 0, "duration_s": 0.024, "timed_out": false, "agent": "fake", "acceptance_reason": null, "stderr_tail": "", "detail": {"verdict": "pass", "acceptance_ok": true, "exit_code": 0, "duration_s": 0.024, "timed_out": false, "agent": "fake", "acceptance_reason": null, "stderr_tail": ""}}
+
+== 7. 台账事件流：T-20261114-9003（只有 blocked，没有 dispatch）==
+{"ts": "2026-11-14T12:06:38.139748+00:00", "event": "blocked", "task_id": "T-20261114-9003", "actor": "lab", "reason": "dependency_unknown", "missing": ["T-20261114-9009"], "notes": ["dependency T-20261114-9009 is not present in the ledger"], "depends_on": ["T-20261114-9009"], "depends_on_unparsed": false, "needs_api": [], "needs_api_unparsed": false, "acceptance": "out/blocked_note.md::min_bytes=200::contains=结论", "acceptance_unparsed": false, "detail": {"reason": "dependency_unknown", "missing": ["T-20261114-9009"], "notes": ["dependency T-20261114-9009 is not present in the ledger"], "depends_on": ["T-20261114-9009"], "depends_on_unparsed": false, "needs_api": [], "needs_api_unparsed": false, "acceptance": "out/blocked_note.md::min_bytes=200::contains=结论", "acceptance_unparsed": false}}
+{"ts": "2026-11-14T12:06:38.188376+00:00", "event": "blocked", "task_id": "T-20261114-9003", "actor": "lab", "reason": "dependency_unknown", "missing": ["T-20261114-9009"], "notes": ["dependency T-20261114-9009 is not present in the ledger"], "depends_on": ["T-20261114-9009"], "depends_on_unparsed": false, "needs_api": [], "needs_api_unparsed": false, "acceptance": "out/blocked_note.md::min_bytes=200::contains=结论", "acceptance_unparsed": false, "detail": {"reason": "dependency_unknown", "missing": ["T-20261114-9009"], "notes": ["dependency T-20261114-9009 is not present in the ledger"], "depends_on": ["T-20261114-9009"], "depends_on_unparsed": false, "needs_api": [], "needs_api_unparsed": false, "acceptance": "out/blocked_note.md::min_bytes=200::contains=结论", "acceptance_unparsed": false}}
+
+== 8. 台账汇总 ==
+T-20261114-9001	done	pass
+T-20261114-9002	done	pass
+T-20261114-9003	blocked	None
+
+== 9. 独立验收判定（派单方视角，不看执行体回执）==
+ok: True
+path: /root/Documents/deepseek-harness/default-workspace/personal-agent-lab/examples/fake-agent/out/analysis_note.md
+  exists: expected=True actual=True ok=True
+  min_bytes: expected=400 actual=449 ok=True
+  contains: expected=结论 actual=None ok=True
+  contains: expected=闭环 actual=None ok=True
+[exit_code=0]
+
+== 10. 产物落盘情况 ==
+total 8
+-rw-r--r-- 1 root root 449 Nov 14 20:06 analysis_note.md
+-rw-r--r-- 1 root root 368 Nov 14 20:06 upstream_note.md
+
+########## 结论 ##########
+全部通过

@@ -1,0 +1,28 @@
+# 探针 1 · 验收判据的路径段正则不接受非 ASCII 字符
+# 采集时间：2026-11-14 19:40:40 CST  |  采集位置：DSH 沙箱（cwd=工作区根）
+# 复跑方式：粘贴下面每段命令即可；本文件内容全部是原始输出。
+
+$ grep -n 'ACCEPT_PATH_RE' /root/astrbot/data/tasks/acceptance_spec.py
+74:    "ACCEPT_PATH_RE",
+90:#: 验收路径段允许的字符集（与 foreman_plane.contract.ACCEPT_PATH_RE 同款）。
+91:ACCEPT_PATH_RE = r"^[A-Za-z0-9_\-./~]{1,200}$"
+198:    return bool(raw_path) and bool(re.match(ACCEPT_PATH_RE, str(raw_path)))
+
+$ grep -n -A3 'def _check_path' /root/astrbot/data/tasks/acceptance_spec.py
+195:def _check_path(raw_path) -> bool:
+196-    import re
+197-
+198-    return bool(raw_path) and bool(re.match(ACCEPT_PATH_RE, str(raw_path)))
+
+# 用**生产侧**的判定函数直接跑（compute_verdict_detail 返回 verdict/acceptance_ok/reason）
+$ python3 -c 'import task_ledger; print(task_ledger.compute_verdict_detail(...))'
+中文路径（本单自己的验收串）
+  acceptance = personal-agent-lab/docs/99-交付自检.md::min_bytes=2500::contains=pytest
+  -> verdict='fail'  acceptance_ok=False  reason='acceptance_invalid'
+ASCII 路径（同目录、同判据结构）
+  acceptance = personal-agent-lab/docs/99-delivery-selfcheck.md::min_bytes=2500::contains=pytest
+  -> verdict='fail'  acceptance_ok=False  reason='artifact_missing'
+
+# 结论：中文路径在**读文件之前**就被路径正则拒了 —— reason=acceptance_invalid；
+#        ASCII 路径才会走到「文件在不在」那一步（artifact_missing = 文件还没写）。
+#        也就是说：判据里的中文不是「产物不合格」，而是「判据本身非法」。

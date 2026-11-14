@@ -1,14 +1,27 @@
-sample               ok     reason                       一致
-plain                True   None                         Y
-quoted               True   None                         Y
-quoted_cn            True   None                         Y
-empty_contains       False  acceptance_criterion_failed  Y
-missing_file         False  artifact_missing             Y
-sha_mismatch         False  acceptance_criterion_failed  Y
-unknown_criterion    False  acceptance_unknown_criterion Y
-exit_code_ok         True   None                         Y
-exit_code_bad        False  acceptance_criterion_failed  Y
-bare_path            True   None                         Y
+# parity_check.py 的真实输出（本轮 2026-11-14 第二轮加固后重跑）
+# 参考实现：本仓库 packages/acceptance/acceptance_spec.py
+# 外部基准：/root/astrbot/data/tasks/acceptance_spec.py（生产侧 DSH 判定用的那份）
+# base-dir：personal-agent-lab/examples/fake-agent
 
-样本 10 条，差异 0 条
-→ 与外部实现逐样本一致。
+sample               ok     reason                       命中级别         一致
+plain                True   None                         literal/literal Y
+quoted               True   None                         stripped_quotes Y
+quoted_cn            True   None                         stripped_quotes Y
+empty_contains       False  acceptance_criterion_failed  none         Y
+missing_file         False  artifact_missing             -            Y
+sha_mismatch         False  acceptance_criterion_failed  -            Y
+unknown_criterion    False  acceptance_unknown_criterion -            Y
+exit_code_ok         True   None                         -            Y
+exit_code_bad        False  acceptance_criterion_failed  -            Y
+bare_path            True   None                         -            Y
+quoted_ascii_single  True   None                         stripped_quotes Y
+quoted_cjk_double    True   None                         stripped_quotes Y
+quoted_cjk_single    True   None                         stripped_quotes Y
+empty_quoted_value   False  acceptance_criterion_failed  none         Y
+contains_miss        False  acceptance_criterion_failed  none         Y
+min_bytes_exact      True   None                         -            Y
+min_bytes_over       False  acceptance_criterion_failed  -            Y
+sha_match            True   None                         -            Y
+
+样本 18 条，差异 0 条
+→ 与外部实现逐样本一致（含命中级别归一比对）。
