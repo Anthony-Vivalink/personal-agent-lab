@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+# 本地实验台账（每次演示都会重建，原始输出留档在 demo_run.log）
+examples/fake-agent/.foreman-home/

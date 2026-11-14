@@ -1,0 +1,37 @@
+# 证据留档 1：同一个验收串，两份实现的判定分歧（2026-11-14 19:0x，本机实跑）
+# 场景：任务卡把 contains 的值写成带引号的形式 contains="结论"
+# 产物正文里确实有「结论」两个字
+
+$ foreman-plane verify --acceptance 'out/analysis_note.md::contains="结论"' --base-dir examples/fake-agent
+ok: False
+path: examples/fake-agent/out/analysis_note.md
+reason: acceptance_criterion_failed
+  exists: expected=True actual=True ok=True
+  contains: expected="结论" actual=None ok=False
+[exit_code=3]
+
+$ python3 packages/acceptance/acceptance_spec.py 'out/analysis_note.md::contains="结论"' 0 examples/fake-agent
+{
+  "ok": true,
+  "path": "examples/fake-agent/out/analysis_note.md",
+  "checks": [
+    {
+      "name": "exists",
+      "expected": true,
+      "actual": true,
+      "ok": true
+    },
+    {
+      "name": "contains",
+      "expected": "\"结论\"",
+      "actual": null,
+      "ok": true,
+      "matched": "stripped_quotes",
+      "matched_value": "结论"
+    }
+  ],
+  "reason": null
+}
+
+# 结论：foreman_plane.acceptance 是严格匹配（不剥引号）-> 假失败；
+#       DSH 侧同语义实现是两级匹配（剥成对引号兜底）-> 通过，checks 里留 matched=stripped_quotes

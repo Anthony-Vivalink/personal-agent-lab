@@ -1,0 +1,19 @@
+# 证据留档 2：SQLite WAL 模式下「只看主文件 mtime」会误导（2026-11-14 19:1x，本机实跑）
+
+$ stat -c '%n size=%s mtime=%y' guild1.db guild1.db-wal guild1.db-shm
+guild1.db size=4096 mtime=2026-09-29 22:35:03.570059125 +0800
+guild1.db-wal size=436752 mtime=2026-09-29 22:53:14.115181228 +0800
+guild1.db-shm size=32768 mtime=2026-11-14 19:02:01.872035588 +0800
+
+$ python3 - <<'PY'   # 纯只读：没有任何写操作
+guild1.db      size 4096->4096  mtime_changed=False  (22:35:03 -> 22:35:03)
+guild1.db-wal  size 436752->436752  mtime_changed=False  (22:53:14 -> 22:53:14)
+guild1.db-shm  size 32768->32768  mtime_changed=True  (19:02:01 -> 19:03:41)
+
+journal_mode = wal
+page_size    = 4096  page_count = 47 => 库内容 192512 字节
+主文件实际    = 4096 字节 = 1 页
+WAL          = 436752 字节
+
+# 读一次库就刷新了 -shm 的 mtime（没有任何写入）；
+# 主文件只有 1 页，page_count=47 —— 其余 46 页都在 WAL 里，主文件 mtime 根本反映不出内容变化。

@@ -1,0 +1,9 @@
+{
+  "agents": {
+    "fake": {
+      "command": "python3 {workdir}/fake_agent.py {task}",
+      "description": "最小假 agent：读任务卡 -> 按【验收】判据产出一个真实文件",
+      "timeout_s": 60
+    }
+  }
+}
