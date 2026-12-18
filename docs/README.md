@@ -14,19 +14,22 @@
 在仓库根目录运行 `bash examples/fake-agent/run_demo.sh` 可单独观察调度过程。入口会寻找 `FOREMAN_PLANE_CLI` 指定的程序，再尝试 `PATH` 中的 `foreman-plane` / `gongtou` 和常见虚拟环境。每次重建示例目录下的 `.foreman-home/` 和 `out/`，忽略外部 `FOREMAN_HOME` 和旧的 `KEEP_LEDGER`，拒绝清理符号链接。请在可信工作目录中串行运行。
 
 1. **先看任务 ID。** [上游](../examples/fake-agent/task_card_upstream.md) 9002 先运行，[下游](../examples/fake-agent/task_card.md) 9001 随后执行。两者应有 `dispatch → running → done` 事件和各自的文件。`dispatch` 表示任务正式进入调度流程。
-2. **再看失败原因。** [缺依赖的任务](../examples/fake-agent/task_card_blocked.md) 9003 需要不存在的 9009，台账只记录 `blocked`，不应出现 `out/blocked_note.md`。第 3–5 步的预期退出码都是 2；原因需对照输出查看。
+2. **再看失败原因。** [缺依赖的任务](../examples/fake-agent/task_card_blocked.md) 9003 需要不存在的 9009，台账只记录 `blocked`，不应出现 `out/blocked_note.md`。脚本检查第 3–5 步的退出码均为 2，并逐步核对 `duplicate_task`、`dependency_unknown`、`dependency_unknown`；任何一次原因不符都会中止。
 3. **最后查文件。** 第 9 步独立检查 `out/analysis_note.md`。`min_bytes` 计 UTF-8 字节而不是汉字数；`contains` 看文件内容，不看标题格式。`actual=None` 不等于未命中，参见[案例 ⑩](incidents.md#actual)。
 
 ### 试一次失败，不改任何文件
 
-在完成演示后，保持文件不变，只把字节门槛从 400 提高到 450：
+演示结束后，保持文件不变，把字节门槛设置为比文件实际大小多 1 字节：
 
 ```bash
+n=$(wc -c < examples/fake-agent/out/analysis_note.md)
 "${FOREMAN_PLANE_CLI:-foreman-plane}" verify --base-dir examples/fake-agent \
-  --acceptance 'out/analysis_note.md::min_bytes=450::contains=结论::contains=闭环'
+  --acceptance "out/analysis_note.md::min_bytes=$((n + 1))::contains=结论::contains=闭环"
 ```
 
-这里需要 CLI 在 `PATH` 中，或提前导出 `FOREMAN_PLANE_CLI`。449 字节的文件应当返回 `acceptance_criterion_failed`，退出码为 3。关键词仍然都在；只差 1 字节，整个验收就失败了。
+这里需要 CLI 在 `PATH` 中，或提前导出 `FOREMAN_PLANE_CLI`。若文件是 449 字节，门槛就是 450 字节。CLI 应当返回 `acceptance_criterion_failed`，退出码为 3。关键词仍然都在；只差 1 字节，整个验收就失败了。
+
+再用参考实现检查同一文件：`python3 packages/acceptance/acceptance_spec.py "out/analysis_note.md::min_bytes=$((n + 1))" 0 examples/fake-agent`。命令中的 `0` 是被检查程序的退出码。参考实现打印 JSON，`ok=true` 时退出 0，`ok=false` 时退出 1，所以同一个大小错误在这里返回 1，而在 `foreman-plane verify` 中返回 3。
 
 ### 写自己的判据
 
@@ -36,7 +39,7 @@
 
 ### 为什么比对可能跳过？
 
-`bash run_all_checks.sh` 依次运行单测、演示和可选比对。演示失败即停止，避免拿旧文件或两边同时缺失的文件作比较。[比对脚本](../packages/acceptance/parity_check.py)需要刚生成的 449 字节样本，还要一份能导入的可信 Python 实现。默认位置是 `$HOME/astrbot/data/tasks/acceptance_spec.py`，可用 `ACCEPTANCE_REFERENCE` 指定其他实现。没有该模块就显示 `[skip]`，不影响公开单测和 CLI 演示。该比对不等于测试了所有 L1 行为。
+`bash run_all_checks.sh` 依次运行单测、演示和可选比对。演示失败即停止，避免拿旧文件或两边同时缺失的文件作比较。[比对脚本](../packages/acceptance/parity_check.py)读取刚生成的非空文件，用实际字节数 N、N+1 测试边界，并从同一份内容计算 SHA-256。比对还需要一份能导入的可信 Python 实现。默认位置是 `$HOME/astrbot/data/tasks/acceptance_spec.py`，可用 `ACCEPTANCE_REFERENCE` 指定其他实现。没有该模块就显示 `[skip]`，不影响公开单测和 CLI 演示。该比对不等于测试了所有 L1 行为。
 
 ## 来源与占位符
 

@@ -6,13 +6,16 @@ Agent 说「完成了」，磁盘上却没有结果文件。你的程序会把�
 
 ## 30 秒快速开始
 
-准备好 Git、Bash、Python 3（示例环境为 3.10）、GNU `realpath` 和 [foreman-plane 命令行工具](https://github.com/Anthony-Vivalink/foreman-plane)（示例使用 v0.3.0）。不需要模型账号或密钥。
+以下命令适用于 Linux，需要 Git、Bash、**Python 3.10 或更高版本**（含 `venv`、`pip`）和 GNU `realpath`。macOS 未验证，`realpath` 需支持 `-e` 和 `-m`。演示使用 [foreman-plane](https://github.com/Anthony-Vivalink/foreman-plane) v0.3.0，不需要模型账号或密钥。
 
 **运行前注意**：演示会清空并重建 `examples/fake-agent/` 下的 `out/` 和 `.foreman-home/`。不要在其中存放自己的文件，也不要在同一份仓库里并行运行。
 
 ```bash
 git clone https://github.com/Anthony-Vivalink/personal-agent-lab.git
 cd personal-agent-lab
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install foreman-plane==0.3.0
 bash run_all_checks.sh
 ```
 
@@ -30,7 +33,7 @@ blocked: dependency_unknown
 全部通过
 ```
 
-**为什么被拦了三次还算通过？** 第 3 步重复提交了已经执行的任务；第 4、5 步提交的是同一个缺少上游依赖的任务。三次都应该返回 2。后两次原因相同，说明第一次被拦没有消耗重试机会。其他步骤的退出码也要符合预期，脚本才会成功退出。
+**为什么被拦了三次还算通过？** 第 3 步重复提交了已经执行的任务；第 4、5 步提交的是同一个缺少上游依赖的任务。脚本不仅检查三次是否都返回 2，还逐次核对 `blocked:` 后的原因。后两次原因相同，说明第一次被拦没有消耗重试机会。其他步骤的退出码也要符合预期，脚本才会成功退出。
 
 如果出现 `[skip]`，表示没有找到可选的外部判据实现，最后一行只指已运行的检查。详见[如何核对结果](docs/README.md)。
 
@@ -50,6 +53,8 @@ blocked: dependency_unknown
 ```
 
 `::` 分隔路径和条件，三个条件必须同时成立。演示第 9 步由 foreman-plane 重新读取文件并检查，不靠写文件的程序自评。**进程退出码为 0、文件符合条件、分析正确，是三个不同的判断。**
+
+**验收语义**：`dsh_task` 和[本仓参考实现](packages/acceptance/acceptance_spec.py)先按原文查找 `contains` 的值，未命中时再去掉一对匹配的引号重试，空值 `contains=` 不通过。演示调用的 `foreman_plane.acceptance` 把引号当作要搜索的字符，空串则总能匹配，所以两边通用的写法是 `contains=结论`，不要加引号或留空。
 
 ## 10 分钟阅读路径
 
@@ -80,6 +85,6 @@ L3 私有绑定  消息通道、私人数据、密钥和网关（不公开）
 
 - 仓库提供可运行的实验，不是完整 Agent。它调用 L1 的 CLI，不复制 L1 源码或宿主插件。文档中的 `<HOME>`、`<WORKSPACE>` 是已脱敏的目录占位符，不是运行要求。
 - 模拟程序按条件写入关键词、补足字节数，**不读取上游文件做计算**。要判断分析质量，还需要独立复算业务结果。
-- 公开测试包括 33 条判据测试和 9 条回归测试。[历史比对](packages/acceptance/parity_output.txt)的 18 个样本中有 17 个共用一个文件，零差异不能证明所有输入都等价。更多限制见[评审与修订](docs/archive/review.md)。
+- 公开测试包括 32 条判据与比对测试、10 条执行体与演示脚本测试。[历史比对](packages/acceptance/parity_output.txt)的 18 个样本中有 17 个共用一个文件，零差异不能证明所有输入都等价。更多限制见[评审与修订](docs/archive/review.md)。
 
 代码采用 [MIT 许可](LICENSE)。材料来源与引用范围见 [NOTICE](NOTICE)。

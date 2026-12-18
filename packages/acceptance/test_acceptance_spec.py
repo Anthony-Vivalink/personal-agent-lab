@@ -30,10 +30,13 @@
 from __future__ import annotations
 
 import hashlib
+import json
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 # 允许从仓库根目录直接跑（unittest discover / 未来 pytest 收集都成立）
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -73,55 +76,11 @@ class AcceptanceTest(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertEqual(res["reason"], spec.REASON_CRITERION_FAILED)
 
-    def test_contains_strips_paired_quotes(self):
-        """带成对引号的值：剥引号后命中 -> 通过，并留下审计字段（总览）。"""
-        for quoted in ('"结论"', "'结论'", "「结论」", "“结论”", "‘结论’"):
-            with self.subTest(quoted=quoted):
-                res = spec.verify(f"a.md::contains={quoted}", exit_code=0, base_dir=self.base)
-                self.assertTrue(res["ok"], (quoted, res))
-                hit = _contains_check(res)
-                self.assertEqual(hit.get("matched"), "stripped_quotes")
-                self.assertEqual(hit.get("matched_value"), "结论")
-
-    def test_contains_quoted_ascii_double_quote(self):
-        """五种引号之一：ASCII 双引号（独立用例）。"""
-        res = spec.verify('a.md::contains="结论"', exit_code=0, base_dir=self.base)
-        self.assertTrue(res["ok"], res)
+    def test_quoted_literal_takes_precedence(self):
+        (self.base / "a.md").write_text('"结论"', encoding="utf-8")
+        res = spec.verify('a.md::contains="结论"', base_dir=self.base)
         hit = _contains_check(res)
-        self.assertEqual(hit.get("matched"), "stripped_quotes")
-        self.assertEqual(hit.get("matched_value"), "结论")
-
-    def test_contains_quoted_ascii_single_quote(self):
-        """五种引号之二：ASCII 单引号（独立用例）。"""
-        res = spec.verify("a.md::contains='结论'", exit_code=0, base_dir=self.base)
-        self.assertTrue(res["ok"], res)
-        hit = _contains_check(res)
-        self.assertEqual(hit.get("matched"), "stripped_quotes")
-        self.assertEqual(hit.get("matched_value"), "结论")
-
-    def test_contains_quoted_cjk_corner_bracket(self):
-        """五种引号之三：中文书名号「」（独立用例）。"""
-        res = spec.verify("a.md::contains=「结论」", exit_code=0, base_dir=self.base)
-        self.assertTrue(res["ok"], res)
-        hit = _contains_check(res)
-        self.assertEqual(hit.get("matched"), "stripped_quotes")
-        self.assertEqual(hit.get("matched_value"), "结论")
-
-    def test_contains_quoted_cjk_double_quote(self):
-        """五种引号之四：中文双引号“”（独立用例）。"""
-        res = spec.verify("a.md::contains=“结论”", exit_code=0, base_dir=self.base)
-        self.assertTrue(res["ok"], res)
-        hit = _contains_check(res)
-        self.assertEqual(hit.get("matched"), "stripped_quotes")
-        self.assertEqual(hit.get("matched_value"), "结论")
-
-    def test_contains_quoted_cjk_single_quote(self):
-        """五种引号之五：中文单引号‘’（独立用例）。"""
-        res = spec.verify("a.md::contains=‘结论’", exit_code=0, base_dir=self.base)
-        self.assertTrue(res["ok"], res)
-        hit = _contains_check(res)
-        self.assertEqual(hit.get("matched"), "stripped_quotes")
-        self.assertEqual(hit.get("matched_value"), "结论")
+        self.assertEqual((hit["matched"], hit["matched_value"]), ("literal", '"结论"'))
 
     def test_contains_unpaired_quote_not_stripped(self):
         """不成对引号不剥 -> 判不通过（不猜）。"""
@@ -156,23 +115,16 @@ class AcceptanceTest(unittest.TestCase):
         self.assertTrue(hit.get("matched_value"))
         self.assertEqual(hit.get("matched_value"), "结论")
 
-    def test_contains_stripped_quotes_reports_matched_value(self):
-        """剥引号命中必须回填 matched="stripped_quotes" 与剥后的子串。"""
-        res = spec.verify('a.md::contains="结论"', exit_code=0, base_dir=self.base)
-        hit = _contains_check(res)
-        self.assertEqual(hit.get("matched"), "stripped_quotes")
-        self.assertTrue(hit.get("matched_value"))
-        self.assertEqual(hit.get("matched_value"), "结论")
-
     def test_contains_matched_value_non_empty_on_any_hit(self):
-        """任何一级命中，matched_value 都非空（可审计：拿得出命中了什么）。"""
+        """五种成对引号均可去掉一层；原样命中与去引号命中必须可区分。"""
         for value in ("结论", '"结论"', "'结论'", "「结论」", "“结论”", "‘结论’"):
             with self.subTest(value=value):
                 res = spec.verify(f"a.md::contains={value}", exit_code=0, base_dir=self.base)
-                self.assertTrue(res["ok"], (value, res))
+                self.assertTrue(res["ok"], res)
                 hit = _contains_check(res)
-                self.assertIn(hit.get("matched"), ("literal", "stripped_quotes"))
-                self.assertTrue((hit.get("matched_value") or "").strip())
+                level = "literal" if value == "结论" else "stripped_quotes"
+                self.assertEqual(hit["matched"], level)
+                self.assertEqual(hit["matched_value"], "结论")
 
     def test_contains_miss_reports_matched_none(self):
         """未命中显式记 matched="none"（不留空白让人猜）。"""
@@ -180,6 +132,14 @@ class AcceptanceTest(unittest.TestCase):
         hit = _contains_check(res)
         self.assertEqual(hit.get("matched"), "none")
         self.assertIsNone(hit.get("matched_value"))
+
+    def test_invalid_numeric_thresholds(self):
+        for criterion in ("min_bytes=1.5", "min_bytes=", "exit_code=zero"):
+            with self.subTest(criterion=criterion):
+                res = spec.verify(f"a.md::{criterion}", exit_code=0, base_dir=self.base)
+                self.assertFalse(res["ok"])
+                self.assertEqual(res["reason"], spec.REASON_CRITERION_FAILED)
+                self.assertIsNone(res["checks"][-1]["expected"])
 
     # ── min_bytes ──
     def test_min_bytes(self):
@@ -268,6 +228,20 @@ class AcceptanceTest(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertEqual(res["reason"], spec.REASON_INVALID)
 
+    def test_path_length_limit(self):
+        name = "a" * 200
+        (self.base / name).touch()
+        self.assertTrue(spec.verify(name, base_dir=self.base)["ok"])
+        res = spec.verify(name + "a", base_dir=self.base)
+        self.assertEqual(res["reason"], spec.REASON_INVALID)
+
+    def test_unreadable_file(self):
+        # 即使以 root 运行也能稳定模拟读失败。
+        with patch.object(Path, "read_bytes", side_effect=PermissionError):
+            res = spec.verify("a.md", base_dir=self.base)
+        self.assertFalse(res["ok"])
+        self.assertEqual(res["reason"], spec.REASON_UNREADABLE)
+
     def test_artifact_not_a_file(self):
         """路径是目录 -> artifact_not_a_file。"""
         (self.base / "dir").mkdir()
@@ -295,6 +269,31 @@ class AcceptanceTest(unittest.TestCase):
         """artifact_ready 视图忽略 exit_code 判据。"""
         self.assertTrue(spec.artifact_ready("a.md::exit_code=9", base_dir=self.base))
         self.assertFalse(spec.artifact_ready("a.md::contains=不存在", base_dir=self.base))
+
+    def test_cli_exit_matches_json(self):
+        for acc, rc in (("a.md::contains=结论", 0), ("a.md::contains=缺词", 1), ("no.md", 1)):
+            with self.subTest(acceptance=acc):
+                proc = subprocess.run(
+                    [sys.executable, spec.__file__, acc, "0", self.base],
+                    capture_output=True, text=True,
+                )
+                self.assertEqual(proc.returncode, rc, proc.stderr)
+                self.assertEqual(json.loads(proc.stdout), spec.verify(acc, 0, self.base))
+
+    def test_parity_uses_actual_byte_count(self):
+        # 用公开实现作对照，只测试样本构造，不声称与外部实现等价。
+        target = self.base / "out" / "analysis_note.md"
+        target.parent.mkdir()
+        target.write_text(self.body, encoding="utf-8")
+        proc = subprocess.run(
+            [sys.executable, Path(spec.__file__).with_name("parity_check.py"),
+             "--reference", spec.__file__, "--base-dir", self.base],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertRegex(proc.stdout, r"(?m)^min_bytes_exact +True ")
+        self.assertRegex(proc.stdout, r"(?m)^min_bytes_over +False +acceptance_criterion_failed ")
+        self.assertRegex(proc.stdout, r"(?m)^sha_match +True ")
 
 
 if __name__ == "__main__":

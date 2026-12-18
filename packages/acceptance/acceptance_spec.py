@@ -47,9 +47,10 @@ contains 的**两级匹配**
 ok=True」不是假通过，但**命中证据不可见** —— 与 docs/incidents.md 案例 ②「判定逻辑凭空造
 证据」同族风险：读者看到 ok=True 却拿不出「到底命中了什么」。
 
-本仓库的做法：命中与否都显式留痕。**审计字段不改变判定结果（ok / reason）**，
-只多回填审计字段；与外部基准的逐样本比对（``parity_check.py``）会把命中级别
-归一后一起比，防止「审计字段」悄悄变成「语义漂移」。
+与 dsh_task 部署版的审计差异：部署版只在剥引号命中时写入 ``matched`` 和
+``matched_value``。这里还显式记录原样命中（``literal`` 和原值）及未命中
+（``none``），便于区分没找到与没记录。``parity_check.py`` 按期望值和通过
+状态补齐缺失的命中级别再比较；这些字段不改变 ``ok`` 或 ``reason``。
 
 另有一处**收紧**：expected 为空串（``contains=`` 后面什么都没有）判不通过 ——
 旧行为是空串恒真（vacuous pass），属于畸形判据静默放行，按 fail-closed 处理。
@@ -314,11 +315,13 @@ def artifact_ready(acceptance, base_dir=None):
     return bool(res["ok"])
 
 
-if __name__ == "__main__":  # 手工自测
+if __name__ == "__main__":
     import json
     import sys
 
     acc = sys.argv[1] if len(sys.argv) > 1 else None
     rc = int(sys.argv[2]) if len(sys.argv) > 2 else None
     base = sys.argv[3] if len(sys.argv) > 3 else None
-    print(json.dumps(verify(acc, rc, base), ensure_ascii=False, indent=2))
+    res = verify(acc, rc, base)
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    sys.exit(0 if res["ok"] else 1)

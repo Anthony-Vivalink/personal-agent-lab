@@ -68,13 +68,13 @@ class FakeAgentTests(unittest.TestCase):
                 self.assertIn("unknown criterion", output)
                 self.assertIn("self-check rc=1", output)
 
-    def demo(self):
+    def demo(self, cli="/bin/true"):
         for name in ("run_demo.sh", "agents.json"):
             shutil.copy(DEMO / name, self.work)
         return subprocess.run(
             ["bash", "run_demo.sh"], cwd=self.work, capture_output=True, text=True,
             env={**os.environ, "FOREMAN_HOME": str(self.root / "external"),
-                 "FOREMAN_PLANE_CLI": "/bin/true"},
+                 "FOREMAN_PLANE_CLI": str(cli)},
         )
 
     def test_demo_rejects_false_success_and_clears_stale_output(self):
@@ -91,6 +91,31 @@ class FakeAgentTests(unittest.TestCase):
         self.assertFalse(stale.exists())
         self.assertTrue(sentinel.exists())
         self.assertFalse((outside / "agents.json").exists())
+
+    def test_demo_rejects_wrong_reason_despite_exit_two(self):
+        cli = self.work / "stub-cli"
+        for step, expected, wrong in ((3, "duplicate_task", "dependency_unknown"),
+                                      (4, "dependency_unknown", "duplicate_task"),
+                                      (5, "dependency_unknown", "dependency_unknown_extra")):
+            with self.subTest(step=step):
+                cli.write_text(f"""#!/usr/bin/env bash
+[[ $1 == dispatch ]] || exit 0
+counter="$FOREMAN_HOME/dispatch-count"
+n=0
+if [[ -f $counter ]]; then read -r n < "$counter"; fi
+echo $((++n)) > "$counter"
+if (( n < 3 )); then exit 0; fi
+reason=dependency_unknown
+if (( n == 3 )); then reason=duplicate_task; fi
+if (( n == {step} )); then reason={wrong}; fi
+echo "blocked: $reason"
+exit 2
+""", encoding="utf-8")
+                cli.chmod(0o700)
+                result = self.demo(cli)
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertIn(f"blocked: {wrong}\n[exit_code=2]", result.stdout)
+                self.assertIn(f"[UNEXPECTED] expected blocked: {expected}", result.stderr)
 
     def test_demo_refuses_linked_cleanup_directory(self):
         (self.work / "out").symlink_to(self.root, target_is_directory=True)

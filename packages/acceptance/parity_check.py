@@ -17,7 +17,7 @@
 外部基准只在「剥引号命中」时回填 ``matched="stripped_quotes"``。归一规则：
 
     外部侧 matched 缺失时 —— 该条 contains 判据 ok=True 且期望值非空 -> 记 "literal"
-                              期望值为空（畸形判据）            -> 记 "none"
+                              其余情况（未命中或期望值为空）   -> 记 "none"
 
 这样「本仓库多回填了审计字段」不会被当成语义差异，而「本仓库把命中级别判错了」
 会被当场抓住。
@@ -28,6 +28,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import importlib.util
 import sys
 from pathlib import Path
@@ -93,6 +94,14 @@ def main() -> int:
         return 2
     ref = load_module(ref_path)
 
+    # 用同一份非空产物计算字节边界和摘要；缺失时不能把两边同时失败算作一致。
+    target = Path(args.base_dir) / "out" / "analysis_note.md" if args.base_dir else None
+    data = target.read_bytes() if target and target.is_file() else b""
+    if not data:
+        print("需要非空的 analysis_note.md，请先跑 run_demo.sh 并指定 --base-dir", file=sys.stderr)
+        return 2
+    size = len(data)
+    digest = hashlib.sha256(data).hexdigest()
     samples = [
         # —— 基础组（保留原有编号，便于对照历史日志）——
         ("plain", "out/analysis_note.md::min_bytes=400::contains=结论::contains=闭环", 0),
@@ -111,20 +120,10 @@ def main() -> int:
         ("quoted_cjk_single", "out/analysis_note.md::contains=‘结论’", 0),
         ("empty_quoted_value", 'out/analysis_note.md::contains=""', 0),
         ("contains_miss", "out/analysis_note.md::contains=谱系矩阵", 0),
-        ("min_bytes_exact", "out/analysis_note.md::min_bytes=449", 0),
-        ("min_bytes_over", "out/analysis_note.md::min_bytes=450", 0),
-        ("sha_match", "out/analysis_note.md::sha256=__SHA__", 0),
+        ("min_bytes_exact", f"out/analysis_note.md::min_bytes={size}", 0),
+        ("min_bytes_over", f"out/analysis_note.md::min_bytes={size + 1}", 0),
+        ("sha_match", f"out/analysis_note.md::sha256={digest}", 0),
     ]
-
-    # sha_match 样本需要真实摘要，就地替换
-    import hashlib
-
-    target = Path(args.base_dir) / "out" / "analysis_note.md" if args.base_dir else None
-    if not target or not target.is_file() or target.stat().st_size != 449:
-        print("需要新生成的 449 字节 analysis_note.md，请先跑 run_demo.sh 并指定 --base-dir", file=sys.stderr)
-        return 2
-    digest = hashlib.sha256(target.read_bytes()).hexdigest()
-    samples = [(name, acc.replace("__SHA__", digest), rc) for name, acc, rc in samples]
 
     diffs = 0
     print(f"{'sample':<20} {'ok':<6} {'reason':<28} {'命中级别':<12} 一致")

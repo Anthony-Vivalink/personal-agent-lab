@@ -43,14 +43,25 @@ mkdir -- "$HERE/out" "$FOREMAN_HOME"
 cp "$HERE/agents.json" "$FOREMAN_HOME/agents.json"
 echo "FOREMAN_HOME=$FOREMAN_HOME"
 
-run() {   # run <label> <expected-rc> <args...>
+run() {   # run <label> <expected-rc> [reason if rc=2] <args...>
   local label="$1"; local want="$2"; shift 2
   echo "== $label =="
-  local rc=0
-  "$FP" "$@" || rc=$?
+  local rc=0 reason='' output=''
+  if [[ "$want" == 2 ]]; then
+    reason="$1"; shift
+    # 只检查这次 CLI 的输出，避免把步骤标题或前一次拒绝误当成证据。
+    output=$("$FP" "$@" 2>&1) || rc=$?
+    printf '%s\n' "$output"
+  else
+    "$FP" "$@" || rc=$?
+  fi
   echo "[exit_code=$rc]"
   if [ "$rc" != "$want" ]; then
     echo "[UNEXPECTED] expected exit_code=$want got $rc" >&2
+    return 1
+  fi
+  if [[ "$want" == 2 && "$(grep '^blocked:' <<< "$output")" != "blocked: $reason" ]]; then
+    echo "[UNEXPECTED] expected blocked: $reason" >&2
     return 1
   fi
   echo
@@ -63,13 +74,13 @@ run "1. 上游任务 T-20261114-9002（无依赖，应放行并通过）" 0 \
 run "2. 下游任务 T-20261114-9001（依赖 9002，闸门放行后执行并通过）" 0 \
   dispatch --file "$HERE/task_card.md" --agent fake --workdir "$HERE"
 
-run "3. 重复提交 T-20261114-9001（应被 duplicate_task 拦下）" 2 \
+run "3. 重复提交 T-20261114-9001（应被 duplicate_task 拦下）" 2 duplicate_task \
   dispatch --file "$HERE/task_card.md" --agent fake --workdir "$HERE"
 
-run "4. 依赖不存在的 T-20261114-9003（应被依赖闸门拦下）" 2 \
+run "4. 依赖不存在的 T-20261114-9003（应被依赖闸门拦下）" 2 dependency_unknown \
   dispatch --file "$HERE/task_card_blocked.md" --agent fake --workdir "$HERE"
 
-run "5. 重试 T-20261114-9003（blocked 未启动任务，预期仍为 dependency_unknown）" 2 \
+run "5. 重试 T-20261114-9003（blocked 未启动任务，预期仍为 dependency_unknown）" 2 dependency_unknown \
   dispatch --file "$HERE/task_card_blocked.md" --agent fake --workdir "$HERE"
 
 run "6. 台账事件流：T-20261114-9001" 0 ledger show T-20261114-9001
