@@ -1,0 +1,13 @@
+name: Unit tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run public tests without a private reference or CLI
+        run: python3 -m unittest discover -s packages/acceptance -v

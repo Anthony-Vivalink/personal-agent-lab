@@ -22,7 +22,7 @@
 这样「本仓库多回填了审计字段」不会被当成语义差异，而「本仓库把命中级别判错了」
 会被当场抓住。
 
-退出码：0 = 与外部实现逐样本一致；1 = 有差异；2 = 外部实现找不到（跳过）。
+退出码：0 = 与外部实现逐样本一致；1 = 有差异；2 = 外部实现或样本文件缺失。
 """
 
 from __future__ import annotations
@@ -120,12 +120,11 @@ def main() -> int:
     import hashlib
 
     target = Path(args.base_dir) / "out" / "analysis_note.md" if args.base_dir else None
-    if target and target.is_file():
-        digest = hashlib.sha256(target.read_bytes()).hexdigest()
-        samples = [
-            (name, acc.replace("__SHA__", digest) if "__SHA__" in str(acc) else acc, rc)
-            for name, acc, rc in samples
-        ]
+    if not target or not target.is_file() or target.stat().st_size != 449:
+        print("需要本轮 449 字节的 analysis_note.md，请先跑 run_demo.sh 并指定 --base-dir", file=sys.stderr)
+        return 2
+    digest = hashlib.sha256(target.read_bytes()).hexdigest()
+    samples = [(name, acc.replace("__SHA__", digest), rc) for name, acc, rc in samples]
 
     diffs = 0
     print(f"{'sample':<20} {'ok':<6} {'reason':<28} {'命中级别':<12} 一致")

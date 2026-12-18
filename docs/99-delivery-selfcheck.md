@@ -1,4 +1,6 @@
-# 99 · 交付自检（第二轮）
+# 99 · 交付自检（第二轮历史快照）
+
+> 本页记录 2026-11-14 的结果和旧约定，非当前操作指南。现行 [README](../README.md) 为 **42 条单测、18 样本 0 差异**；中文入口仅作跳转，不再同步副本。旧文件尺寸、行号与提交状态只对应采集当时。
 
 > **任务**：T-20261114-26 —— personal-agent-lab 第二轮沉淀
 > **范围**：判据实现加固 + 单测补齐 / 踩坑实录续写 / 与手册对照 / 交付自检
@@ -273,16 +275,16 @@ personal-agent-lab/docs/99-交付自检.md::min_bytes=2500::contains=pytest::con
 ② 放宽生产侧路径正则（不在本单范围）。
 本轮**没有**自行修改 `<HOME>/astrbot/data` 的任何文件。
 
-**补记（2026-11-14 晚，T-20261114-27）：ASCII 路径的真实机器门复验已通过。**
+**补记（2026-11-14 晚，T-20261114-28；-27 曾被拦截）：ASCII 路径的真实机器门复验已通过。**
 把判据串换成 ASCII 路径 `personal-agent-lab/docs/99-delivery-selfcheck.md` 后，用**生产侧判定函数**
 （`<HOME>/astrbot/data/tasks/acceptance_spec.py`）与 **foreman-plane CLI**
 （`foreman-plane verify --acceptance ...`）双路实跑，结果一致：
 `acceptance_ok=True`、`reason=None`，产物路径
 `<WORKSPACE>/personal-agent-lab/docs/99-delivery-selfcheck.md`。
-同一判据串换成中文路径仍为 `acceptance_invalid`（反面对照，见复验文件第 4 节）。
-**完整命令、真实输出、产物 sha256 见 `docs/99-delivery-selfcheck-reverify.md`**（本仓库内可复跑）。
+同一判据串换成中文路径仍为 `acceptance_invalid`（反面对照，见复验索引的中文对照）。
+**完整命令、真实输出、产物 sha256 见[复验索引](99-delivery-selfcheck-reverify.md)**。
 
-**本仓库的约定（写死）**：验收路径段必须全 ASCII（契约正则不收非 ASCII），
+**当时的约定（现已改为单一正文）**：验收路径段必须全 ASCII（契约正则不收非 ASCII），
 中文名只作可读副本保留；`docs/99-交付自检.md` 与 `docs/99-delivery-selfcheck.md`
 两份内容**逐字一致**，**改一份就同步另一份**（改完 `md5sum docs/99-*.md` 复核）。
 

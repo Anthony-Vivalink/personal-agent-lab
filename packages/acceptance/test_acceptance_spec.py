@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """test_acceptance_spec.py —— 参考实现的单测。
 
-跑法（本机 pytest 未装，见 docs/99-交付自检.md）：
+跑法（本机 pytest 未装，见 docs/99-delivery-selfcheck.md）：
 
     python3 -m unittest test_acceptance_spec -v            # 在 packages/acceptance 下
     python3 -m unittest discover -s packages/acceptance -p 'test_*.py' -v   # 在仓库根下

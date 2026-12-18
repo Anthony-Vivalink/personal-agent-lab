@@ -1,6 +1,8 @@
 # personal-agent-lab
 
-> **证据采集时间**：2026-11-14 19:00–19:20（Asia/Shanghai）。
+先读[踩坑实录](docs/07-踩坑实录.md)里的检索泄漏、重复派单与 WAL 误判，再看[外部锐评与处置](docs/10-外部锐评.md)。演示只验证调度与判据链路：假执行体按判据生成文本，不读上游数据，不能证明分析正确。
+
+> **历史示例采集时间**：2026-11-14 19:00–19:20（Asia/Shanghai）。
 > **采集方式**：① 在本机真实执行 `bash run_all_checks.sh`（判据单测 → 与外部实现逐样本比对 → fake-agent 闭环演示），原始输出留在 `examples/fake-agent/demo_run.log` 与 `packages/acceptance/parity_output.txt`；
 > ② 对本机既有文件一律用 `grep -n` / `sed -n` 定位行号，下文每条结论后面跟一个证据指针（`文件:行号` / 目录 / 某次真实运行的输出行）。
 > 指不出来的结论**一律不写**。
@@ -84,15 +86,17 @@ personal-agent-lab/
 │   ├── 07-踩坑实录.md            ← 11 条本机真实踩坑（现象→根因→修法→证据）
 │   ├── 08-与手册对照.md          ← 与《AI Agent Handbook》8 组对照
 │   ├── 09-开源切分与脱敏清单.md   ← 三档切分 / 脱敏清单 / 分阶段计划（公开前必读）
-│   ├── 99-交付自检.md            ← 本轮交付自检（产出清单 / 测试输出 / 证据指针）
-│   ├── 99-delivery-selfcheck.md ← 上一行的 ASCII 孪生（规避验收路径正则，见踩坑⑥）
-│   ├── 99-delivery-selfcheck-reverify.md ← ASCII 路径机器门复验留档
+│   ├── 10-外部锐评.md            ← 评审原文与处置表
+│   ├── 99-交付自检.md            ← 中文入口
+│   ├── 99-delivery-selfcheck.md ← 历史自检正文（唯一一份）
+│   ├── 99-delivery-selfcheck-reverify.md ← 路径复验索引
 │   └── evidence/                ← 探针原始输出留档（.txt，可原样复跑；本机路径已占位符化）
 ├── packages/
 │   └── acceptance/
-│       ├── acceptance_spec.py    ← 验收判据参考实现（语义与生产侧一字对齐）
+│       ├── acceptance_spec.py    ← 验收判据参考实现（与外部实现逐样本核对）
 │       ├── parity_check.py       ← 与外部实现逐样本比对的护栏
-│       ├── test_acceptance_spec.py ← 33 条单测（标准库 unittest，pytest 可直接收集）
+│       ├── test_acceptance_spec.py ← 33 条判据单测
+│       ├── test_fake_agent.py    ← 9 条执行体与脚本回归测试
 │       └── parity_output.txt     ← 比对结果留档
 └── examples/
     └── fake-agent/
@@ -101,7 +105,7 @@ personal-agent-lab/
         ├── task_card*.md        ← 三张任务卡（上游 / 主任务 / 被拦）
         ├── run_demo.sh          ← 闭环演示脚本
         ├── demo_run.log         ← 真实终端输出留档
-        └── out/                 ← 产物
+        └── out/                 ← 每轮重建的产物，不纳入 Git
 ```
 
 ---
@@ -112,18 +116,18 @@ personal-agent-lab/
 找不到 CLI 时脚本会打印明确的 `foreman-plane CLI not found` 并以退出码 127 结束；逐样本比对的外部基准可用 `ACCEPTANCE_REFERENCE=/path/to/acceptance_spec.py` 覆盖（默认取 `$HOME/astrbot/data/tasks/acceptance_spec.py`，不存在则该项跳过并明确提示）。
 
 ```bash
-# 全套自检（判据单测 + 逐样本比对 + 闭环演示）
+# 全套自检（单测 + 闭环演示 + 可选的逐样本比对）
 bash run_all_checks.sh
 
 # 只跑闭环演示
 bash examples/fake-agent/run_demo.sh
 
-# 只跑判据单测（本机没装 pytest，用标准库 unittest 等价跑；详见 docs/99-交付自检.md 第 1 节）
-cd packages/acceptance && python3 -m unittest discover -s . -p 'test_*.py'
+# 只跑公开单测（与 GitHub Actions 相同，无需 CLI、私有基准或 pytest）
+python3 -m unittest discover -s packages/acceptance -v
 ```
 
-演示脚本默认会**清空本地实验台账**（`examples/fake-agent/.foreman-home/`）后重跑一遍；想保留上一次台账就 `KEEP_LEDGER=1 bash examples/fake-agent/run_demo.sh`。
-`FOREMAN_HOME` 指向的是**仓库自己的实验目录**，不会碰生产台账（生产台账在 `<HOME>/foreman-tasks/home/ledger.jsonl`）。
+**运行前请确认**：演示每次清空 `examples/fake-agent/` 下的 `.foreman-home/` 和 `out/`，请勿在里面存个人文件，也不要并行运行。脚本忽略外部 `FOREMAN_HOME` 与旧的 `KEEP_LEDGER`，拒绝清理指向别处的符号链接。
+配置、派单、台账与独立验收的退出码必须逐步符合预期（第 3–5 步应为 2）；否则自检非零退出。只有演示成功才用新产物跑比对。遇到 `[skip]` 时，“全部通过”仅指已执行项，不代表完成比对。[CI](.github/workflows/checks.yml) 只跑单测。
 
 ### 4.1 命名与验收约定（写死，不许含糊）
 
@@ -131,10 +135,8 @@ cd packages/acceptance && python3 -m unittest discover -s . -p 'test_*.py'
    （`<HOME>/astrbot/data/tasks/acceptance_spec.py:91`）**不收任何非 ASCII 字符** ——
    路径里只要有一个中文文件名，判据在**读文件之前**就被判 `acceptance_invalid`，
    产物再合格也没用（坑见 `docs/07-踩坑实录.md` ⑥）。
-   所以：**验收串指向 ASCII 文件名**；中文名只作**可读副本**保留。
-2. **ASCII 孪生文件必须逐字一致**：`docs/99-交付自检.md` 与 `docs/99-delivery-selfcheck.md`
-   是同一份内容的两个文件名（ASCII 那份给验收串用，中文那份给人看）。
-   **改一份就必须同步另一份**，改完跑 `md5sum docs/99-*.md` 复核。
+   验收串指向 [ASCII 正文](docs/99-delivery-selfcheck.md)；中文入口不再复制内容，见[复验记录](docs/99-delivery-selfcheck-reverify.md)。
+2. **路径字符集不是安全边界**：`_check_path` 保持兼容；`fake_agent.py` 以工作目录为写入边界，拒绝绝对路径、`~`、`..`、解析后越界及多硬链接文件。请在可信工作目录使用，这不是对抗并发换链的系统级沙箱。
 3. **`contains` 的值一律不带引号**：`contains="中文串"` 会先按带引号的字面量去找；
    生产侧虽有「剥两端成对引号」的兜底（`acceptance_spec.py` 的 contains 分支），
    但规范仍以**不带引号**为准。
@@ -145,7 +147,7 @@ cd packages/acceptance && python3 -m unittest discover -s . -p 'test_*.py'
 
 ## 5. 一键跑通（真实终端输出）
 
-下面是 `bash examples/fake-agent/run_demo.sh` 在本机的真实输出（原文节选，完整版见 `examples/fake-agent/demo_run.log`；**本机路径已按第 0 节的占位符约定脱敏**，输出内容与结论未改）：
+以下为历史演示节选；当前多打印逐步退出码。下面是 `bash examples/fake-agent/run_demo.sh` 在本机的真实输出（原文节选，完整版见 `examples/fake-agent/demo_run.log`；**本机路径已按第 0 节的占位符约定脱敏**，输出内容与结论未改）：
 
 ```
 foreman-plane CLI: <HOME>/foreman-tasks/venv/bin/foreman-plane
@@ -227,7 +229,7 @@ path: .../examples/fake-agent/out/analysis_note.md
 3. **闸门是 fail-closed 的**：依赖不存在 → `dependency_unknown` + 退出码 2，产物根本没生成（`out/` 下没有 `blocked_note.md`）。对应证据：`foreman-plane/src/foreman_plane/gate.py:108-201`。
 4. **blocked ≠ 已派单**：第 4 步被闸门拦下，第 5 步再派一次**报的还是 `dependency_unknown` 而不是 `duplicate_task`** —— 被闸门拦下的任务从未进入平面，上游通过后可以重新派。对应证据：`foreman-plane/src/foreman_plane/ledger.py:222`（`is_already_dispatched` 只认 `dispatch` 事件）。
 
-判据实现本身也做了**逐样本比对**（`packages/acceptance/parity_output.txt`）：
+判据实现本身也做了**逐样本比对**，下表节选前 10 项，末行为完整统计（`packages/acceptance/parity_output.txt`）：
 
 ```
 sample               ok     reason                       一致
@@ -242,11 +244,11 @@ exit_code_ok         True   None                         Y
 exit_code_bad        False  acceptance_criterion_failed  Y
 bare_path            True   None                         Y
 
-样本 10 条，差异 0 条
-→ 与外部实现逐样本一致。
+样本 18 条，差异 0 条
+→ 与外部实现逐样本一致（含命中级别归一比对）。
 ```
 
-单测：`python3 -m unittest test_acceptance_spec` → `Ran 14 tests ... OK`。
+单测：`python3 -m unittest discover -s packages/acceptance` → `Ran 42 tests ... OK`。本机 18 个样本中 17 个共用一份文件，零差异不等于全面等价。
 
 ---
 
@@ -256,10 +258,10 @@ bare_path            True   None                         Y
 | --- | --- | --- |
 | README + 架构总览 + 踩坑实录 | 已完成 | 本仓库 `docs/` |
 | fake-agent 闭环真跑通 | 已完成 | `examples/fake-agent/demo_run.log`（73 行原始输出） |
-| 判据参考实现 + 单测 + 逐样本比对 | 已完成 | `packages/acceptance/parity_output.txt`（18 样本 0 差异）、33 条单测全绿 |
+| 判据参考实现 + 单测 + 逐样本比对 | 已完成 | `packages/acceptance/parity_output.txt`（18 样本 0 差异）、42 条单测通过（33 条判据 + 9 条回归） |
 | 第二轮：踩坑实录续写 | 已完成 | `docs/07-踩坑实录.md` 第二轮新增 ⑥-⑪ 共 6 条（第一轮 ①-⑤ 原样保留） |
 | 第二轮：与手册对照 | 已完成 | `docs/08-与手册对照.md` 8 组对照，8 句引用逐句回原文核对 0 不一致 |
-| 第二轮：交付自检 | 已完成 | `docs/99-交付自检.md`（含 pytest 缺失的真实报错、等价跑法与真实输出） |
+| 第二轮：交付自检 | 已完成 | [历史正文](docs/99-delivery-selfcheck.md)（含 pytest 缺失的真实报错、等价跑法与真实输出） |
 | 第二轮：判据实现加固 | 已完成 | `packages/acceptance/acceptance_spec.py` 的 contains 分支回填 matched/matched_value（语义未改） |
 
 ---
@@ -277,7 +279,7 @@ bare_path            True   None                         Y
 | 某自建面板 API 的自签令牌细节（HS256 payload 结构等） | 脱敏红线 | 本仓库不涉及面板调用 |
 | `astrbot_plugin_dsh_task/main.py` 的代码 | 架构耦合（依赖 `astrbot.api`），任务明确要求只作参考 | 只在文档里引用它的**位置与行号** |
 | 阿里云《AI Agent Handbook》原文 | 版权（Apache-2.0，允许引用但需保留声明） | 只引用 8 句 ≤30 字短句并注明出处，不复制章节正文；核对结果见 `docs/evidence/handbook_quote_check.txt` |
-| 验收判据路径含中文时的**修法**（改上游正则） | 授权范围不含 `<HOME>/astrbot/data` | 只在本仓库侧规避（ASCII 孪生文件），改法写进 `docs/07-踩坑实录.md` ⑥ 的「修法」栏 |
+| 验收判据路径含中文时的**修法**（改上游正则） | 授权范围不含 `<HOME>/astrbot/data` | 只在本仓库侧规避（单份 ASCII 正文），改法写进 `docs/07-踩坑实录.md` ⑥ 的「修法」栏 |
 
 ---
 

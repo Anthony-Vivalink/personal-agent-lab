@@ -122,14 +122,23 @@ def main(argv: list[str]) -> int:
         print(f"invalid acceptance path: {path!r}", file=sys.stderr)
         return 2
 
-    target = Path(path).expanduser()
-    if not target.is_absolute():
-        target = Path.cwd() / target
-    target.parent.mkdir(parents=True, exist_ok=True)
-
-    body = build_body(criteria, task_text)
-    target.write_bytes(body.encode("utf-8"))
-    data = target.read_bytes()
+    # 契约的路径正则只管语法；实际写入另以派单 workdir 为界。
+    base = Path.cwd().resolve()
+    relative = Path(path)
+    try:
+        if relative.is_absolute() or path.startswith("~") or ".." in relative.parts:
+            raise ValueError("expected a relative path without traversal")
+        target = (base / relative).resolve()
+        target.relative_to(base)  # 包括中间目录、末级文件的符号链接
+        if target.exists() and (not target.is_file() or target.stat().st_nlink > 1):
+            raise ValueError("not a regular single-link file")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        body = build_body(criteria, task_text)
+        target.write_bytes(body.encode("utf-8"))
+        data = target.read_bytes()
+    except (OSError, RuntimeError, ValueError) as exc:
+        print(f"invalid output path: {path!r}: {exc}", file=sys.stderr)
+        return 2
 
     print(f"fake-agent: task card parsed")
     print(f"fake-agent: acceptance = {acceptance}")
@@ -149,16 +158,14 @@ def main(argv: list[str]) -> int:
             actual = hashlib.sha256(data).hexdigest()
             ok = actual.lower() == str(expected).strip().lower()
             print(f"fake-agent:   sha256 expected={expected} actual={actual} ok={ok}")
-            if not ok:
-                rc = 1
         elif key == "exit_code":
             wanted = _as_int(expected)
             ok = wanted is not None and wanted == 0
             print(f"fake-agent:   exit_code expected={wanted} ok={ok}")
         else:
             print(f"fake-agent:   unknown criterion {name!r} (fail-closed by the plane)")
-            rc = 1
-        if key != "sha256" and not ok:
+            ok = False
+        if not ok:
             rc = 1
 
     print(f"fake-agent: self-check rc={rc} (注意：这只影响退出码，判定权在派单方)")
