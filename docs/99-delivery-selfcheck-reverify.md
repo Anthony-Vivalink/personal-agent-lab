@@ -19,10 +19,10 @@ ASCII 路径的判据串在**两条互相独立的生产判定链**上都判通�
 
 | 判定链 | 入口 | 结论 | 退出码 |
 | --- | --- | --- | --- |
-| 生产侧判定函数 | `import acceptance_spec`（`/root/astrbot/data/tasks/acceptance_spec.py`） | `acceptance_ok = True`，`reason = None` | **0** |
+| 生产侧判定函数 | `import acceptance_spec`（`<HOME>/astrbot/data/tasks/acceptance_spec.py`） | `acceptance_ok = True`，`reason = None` | **0** |
 | 生产包 CLI | `foreman-plane verify --acceptance ... --json` | `{"ok": true, "reason": null}` | **0** |
 
-**产物指纹**：路径 `/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/docs/99-delivery-selfcheck.md`，字节 **22089**，sha256 `81734f191ebc063a421d263d008dbca3f770599a591f72a09f6fb57fb4e10b9f`。
+**产物指纹**：路径 `<WORKSPACE>/personal-agent-lab/docs/99-delivery-selfcheck.md`，字节 **22089**，sha256 `81734f191ebc063a421d263d008dbca3f770599a591f72a09f6fb57fb4e10b9f`。
 
 反面对照（同一判据串，只把路径换成中文）→ 两个链都判 `acceptance_invalid`，
 foreman-plane CLI 退出码 **3** —— 这正是上一单假失败的成因：
@@ -34,14 +34,14 @@ foreman-plane CLI 退出码 **3** —— 这正是上一单假失败的成因：
 
 | 事实 | 值 | 来源 |
 | --- | --- | --- |
-| 判定模块 | `/root/astrbot/data/tasks/acceptance_spec.py` | 本机生产侧（只读引用，未修改） |
+| 判定模块 | `<HOME>/astrbot/data/tasks/acceptance_spec.py` | 本机生产侧（只读引用，未修改） |
 | 该模块 sha256 | `d2fb34f9292bce2e9a5e32448ee7b15daeb998b0ed8936ff8b40ce83eaf571f9` | 实测 |
 | 路径白名单正则 | `^[A-Za-z0-9_\-./~]{1,200}$` | `acceptance_spec.py:91`（`ACCEPT_PATH_RE`） |
 | 判定入口 | `verify(acceptance, exit_code=None, base_dir=None)` → `{"ok","path","checks","reason"}` | `acceptance_spec.py`（`verify` / `_verify_impl`） |
 | 判据串（本次） | `personal-agent-lab/docs/99-delivery-selfcheck.md::min_bytes=2500::contains=pytest::contains=全部通过::contains=踩坑::contains=对照` | 本单任务卡【验收】 |
 | `contains` 值 | **一律不带引号**：`pytest` / `全部通过` / `踩坑` / `对照` | 本仓库派单规范（README §4.1） |
 
-`base_dir` = `/root/Documents/deepseek-harness/default-workspace`（判据串里的路径是**相对路径**，按任务 workdir 解析）。
+`base_dir` = `<WORKSPACE>`（判据串里的路径是**相对路径**，按任务 workdir 解析）。
 
 ---
 
@@ -58,14 +58,14 @@ python3 - "$SPEC" "$BASE" "$ACC_EN" "$ACC_CN" <<'PY'   # 见 docs/evidence/rever
 ### 2.2 真实输出（逐字，`docs/evidence/reverify_acceptance_spec.txt`）
 
 ```
-判定源 module file : /root/astrbot/data/tasks/acceptance_spec.py
+判定源 module file : <HOME>/astrbot/data/tasks/acceptance_spec.py
 ACCEPT_PATH_RE     : ^[A-Za-z0-9_\-./~]{1,200}$
 判定源 sha256      : d2fb34f9292bce2e9a5e32448ee7b15daeb998b0ed8936ff8b40ce83eaf571f9
 ==================== ASCII 路径 ====================
 acceptance 串 : personal-agent-lab/docs/99-delivery-selfcheck.md::min_bytes=2500::contains=pytest::contains=全部通过::contains=踩坑::contains=对照
 {
   "ok": true,
-  "path": "/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/docs/99-delivery-selfcheck.md",
+  "path": "<WORKSPACE>/personal-agent-lab/docs/99-delivery-selfcheck.md",
   "checks": [
     {
       "name": "exists",
@@ -107,7 +107,7 @@ acceptance 串 : personal-agent-lab/docs/99-delivery-selfcheck.md::min_bytes=250
   "reason": null
 }
 acceptance_ok = True | reason = None
-产物路径  = /root/Documents/deepseek-harness/default-workspace/personal-agent-lab/docs/99-delivery-selfcheck.md
+产物路径  = <WORKSPACE>/personal-agent-lab/docs/99-delivery-selfcheck.md
 产物字节  = 22089
 产物 sha256 = 81734f191ebc063a421d263d008dbca3f770599a591f72a09f6fb57fb4e10b9f
 ==================== 中文路径（反面对照） ====================
@@ -127,7 +127,7 @@ acceptance_ok = False | reason = acceptance_invalid
 | --- | --- |
 | `acceptance_ok` | **True** |
 | `reason` | **None**（不是 `acceptance_invalid`，也不是 `acceptance_criterion_failed`） |
-| 产物路径 | `/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/docs/99-delivery-selfcheck.md` |
+| 产物路径 | `<WORKSPACE>/personal-agent-lab/docs/99-delivery-selfcheck.md` |
 | 产物字节 | 22089（判据要求 ≥ 2500） |
 | 产物 sha256 | `81734f191ebc063a421d263d008dbca3f770599a591f72a09f6fb57fb4e10b9f` |
 | 逐条判据 | exists=True / min_bytes（期望 2500，实际 22089）=True / contains `pytest` / contains `全部通过` / contains `踩坑` / contains `对照` —— **4 条 contains 全部 ok=True** |
@@ -139,9 +139,9 @@ acceptance_ok = False | reason = acceptance_invalid
 ### 3.1 真命令
 
 ```bash
-/root/foreman-tasks/venv/bin/foreman-plane verify \
+<HOME>/foreman-tasks/venv/bin/foreman-plane verify \
   --acceptance "personal-agent-lab/docs/99-delivery-selfcheck.md::min_bytes=2500::contains=pytest::contains=全部通过::contains=踩坑::contains=对照" \
-  --base-dir "/root/Documents/deepseek-harness/default-workspace" \
+  --base-dir "<WORKSPACE>" \
   --json
 echo "RC=$?"
 ```
@@ -151,7 +151,7 @@ echo "RC=$?"
 ```
 {
   "ok": true,
-  "path": "/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/docs/99-delivery-selfcheck.md",
+  "path": "<WORKSPACE>/personal-agent-lab/docs/99-delivery-selfcheck.md",
   "checks": [
     {
       "name": "exists",
@@ -203,9 +203,9 @@ echo "RC=$?"
 ### 4.1 真命令
 
 ```bash
-/root/foreman-tasks/venv/bin/foreman-plane verify \
+<HOME>/foreman-tasks/venv/bin/foreman-plane verify \
   --acceptance "personal-agent-lab/docs/99-交付自检.md::min_bytes=2500::contains=pytest::contains=全部通过::contains=踩坑::contains=对照" \
-  --base-dir "/root/Documents/deepseek-harness/default-workspace" \
+  --base-dir "<WORKSPACE>" \
   --json
 echo "RC=$?"
 ```
@@ -242,7 +242,7 @@ echo "RC=$?"
 ```
 {
   "ok": true,
-  "path": "/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/docs/99-delivery-selfcheck.md",
+  "path": "<WORKSPACE>/personal-agent-lab/docs/99-delivery-selfcheck.md",
   "checks": [
     {
       "name": "exists",
@@ -303,7 +303,7 @@ acceptance_ok = True | reason = None
 ### 6.1 真命令
 
 ```bash
-cd /root/Documents/deepseek-harness/default-workspace/personal-agent-lab && bash run_all_checks.sh; echo "RC=$?"
+cd <WORKSPACE>/personal-agent-lab && bash run_all_checks.sh; echo "RC=$?"
 ```
 
 ### 6.2 真实输出（尾部，逐字；完整日志 `docs/evidence/reverify_run_all_checks.log`）
@@ -318,7 +318,7 @@ T-20261114-9003	blocked	None
 
 == 9. 独立验收判定（派单方视角，不看执行体回执）==
 ok: True
-path: /root/Documents/deepseek-harness/default-workspace/personal-agent-lab/examples/fake-agent/out/analysis_note.md
+path: <WORKSPACE>/personal-agent-lab/examples/fake-agent/out/analysis_note.md
   exists: expected=True actual=True ok=True
   min_bytes: expected=400 actual=449 ok=True
   contains: expected=结论 actual=None ok=True
@@ -350,10 +350,10 @@ $ md5sum docs/99-交付自检.md docs/99-delivery-selfcheck.md
 
 | 项 | 值 |
 | --- | --- |
-| 交付产物（ASCII，验收串指向它） | `/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/docs/99-delivery-selfcheck.md` |
+| 交付产物（ASCII，验收串指向它） | `<WORKSPACE>/personal-agent-lab/docs/99-delivery-selfcheck.md` |
 | 字节数 | 22089 |
 | sha256 | `81734f191ebc063a421d263d008dbca3f770599a591f72a09f6fb57fb4e10b9f` |
-| 中文孪生 | `/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/docs/99-交付自检.md` |
+| 中文孪生 | `<WORKSPACE>/personal-agent-lab/docs/99-交付自检.md` |
 | 中文孪生字节数 | 22089 |
 | 中文孪生 sha256 | `81734f191ebc063a421d263d008dbca3f770599a591f72a09f6fb57fb4e10b9f` |
 | 两份是否逐字一致 | **是**（sha256 相同即内容相同） |
@@ -369,13 +369,13 @@ $ md5sum docs/99-交付自检.md docs/99-delivery-selfcheck.md
 | 本单主提交 hash | `7aa37790b654025dd4594a13d303ccfee6780a11` |
 | 该提交包含 | 本单全部改动：`README.md` / `docs/00-架构总览.md` / `docs/07-踩坑实录.md` / `docs/08-与手册对照.md` / `docs/99-交付自检.md` / `docs/99-delivery-selfcheck.md` / `docs/99-delivery-selfcheck-reverify.md` / `docs/evidence/*` / `NOTICE` / `packages/acceptance/*` / `run_all_checks.sh` |
 | push | **没有 push**（`git remote` 为空，未 `git remote add`） |
-| 改上游真源 | **没有**（`/root/astrbot/data`、`foreman-plane` 只读引用，未改） |
+| 改上游真源 | **没有**（`<HOME>/astrbot/data`、`foreman-plane` 只读引用，未改） |
 | 记录本 hash 的提交 | 本文件的 hash 回填提交（只改本文第 8 节这一处）：`git log --oneline -1` 可查。其 hash 不写回本文件（自我引用会无限循环），写在交付说明里 |
 
 复核命令：
 
 ```bash
-cd /root/Documents/deepseek-harness/default-workspace/personal-agent-lab
+cd <WORKSPACE>/personal-agent-lab
 git log --oneline -3
 git show --stat 7aa37790b654025dd4594a13d303ccfee6780a11
 git remote -v        # 期望：空输出
@@ -390,7 +390,7 @@ git remote -v        # 期望：空输出
 | 1 | ASCII 路径判据通过，`acceptance_ok=True` | 本文第 2 节（原始输出 `docs/evidence/reverify_acceptance_spec.txt`） |
 | 2 | foreman-plane CLI 独立复核同样通过，RC=0 | 本文第 3 节（`docs/evidence/reverify_foreman_plane_ascii.json`） |
 | 3 | 中文路径恒判 `acceptance_invalid`，RC=3 | 本文第 4 节（`docs/evidence/reverify_foreman_plane_chinese.json`） |
-| 4 | 路径白名单正则不含非 ASCII | `/root/astrbot/data/tasks/acceptance_spec.py:91`（`ACCEPT_PATH_RE`） |
+| 4 | 路径白名单正则不含非 ASCII | `<HOME>/astrbot/data/tasks/acceptance_spec.py:91`（`ACCEPT_PATH_RE`） |
 | 5 | 仓库全套自检「全部通过」，RC=0 | `docs/evidence/reverify_run_all_checks.log`（本文第 6 节） |
 | 6 | 两份 99 文件逐字一致 | 本文第 7 节 md5 / sha256 实测 |
 | 7 | 产物字节 ≥ 2500 且 4 条 contains 全命中 | 本文第 2.3 节的 `checks` 明细 |
@@ -402,7 +402,7 @@ git remote -v        # 期望：空输出
 
 | 没做 | 原因 |
 | --- | --- |
-| 没有放宽生产侧路径正则 | `/root/astrbot/data` 不在本单授权范围内（只读引用） |
+| 没有放宽生产侧路径正则 | `<HOME>/astrbot/data` 不在本单授权范围内（只读引用） |
 | 没有安装 pytest | 授权范围明令禁止装依赖；自检用标准库 `unittest` 等价跑 |
 | 没有 push / 没有加 remote | 授权范围明令禁止；仓库定位是个人学习用 |
 | 没有改 foreman-plane | 授权范围明令禁止；只做只读调用 |
@@ -413,11 +413,11 @@ git remote -v        # 期望：空输出
 ## 11. 顺带修掉的一处文档不实描述（本单任务 2）
 
 `docs/08-与手册对照.md` 组 4 原写「台账事件流（`data_v4.db`，append-only …）」——
-**本机不存在这样的台账**：`/root/astrbot/data/data_v4.db` 是 AstrBot **平台库**
+**本机不存在这样的台账**：`<HOME>/astrbot/data/data_v4.db` 是 AstrBot **平台库**
 （实测 20 张表：`conversations` / `cron_jobs` / `api_keys` / `platform_sessions` /
 `platform_message_history` / `personas` / `preferences` …），**没有任务事件表**。
-真实台账是 append-only 的 JSONL：`/root/astrbot/data/dsh_task_audit.jsonl`
+真实台账是 append-only 的 JSONL：`<HOME>/astrbot/data/dsh_task_audit.jsonl`
 （实测 201 行，phase = dispatch / running / done / blocked / accepted / cancelled /
-orphaned / rejected）与 `/root/foreman-tasks/home/ledger.jsonl`。
-同组里属实的 `shared/qq_outbox.py`（32057 字节，真实存在）保留不动。
+orphaned / rejected）与 `<HOME>/foreman-tasks/home/ledger.jsonl`。
+同组里属实的 `shared/<IM_OUTBOX>.py`（32057 字节，真实存在）保留不动。
 错因与教训（凭目录印象写路径、没打开看内容）已写进该组「差在哪」栏。

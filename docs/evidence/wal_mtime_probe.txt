@@ -1,6 +1,7 @@
+# 脱敏说明：本留档中的本机绝对路径已统一替换为占位符（<WORKSPACE> / <HOME> 等），命令与输出内容原样保留，未删任何一行。
 # 证据留档 2：SQLite WAL 模式下「只看主文件 mtime」会两头骗人
 # 采集时间：2026-11-14 19:2x（Asia/Shanghai），采集方式：本机实跑下列命令，原样留档。
-# 用到的库：workspace 顶层的 guild1.db（NapCat 频道模块的 SQLite 库本体）与 miyo-kb/index/kb.sqlite。
+# 用到的库：workspace 顶层的 guild1.db（IM 通道频道模块的 SQLite 库本体）与 <GAME_KB>/index/kb.sqlite。
 # 复现方式：本文件里每段都以 `$ ` 标出原命令，可逐条重跑。
 
 ## 1. 主文件里「什么都没有」，内容全在 -wal
@@ -31,18 +32,18 @@ guild1.db-shm  size 32768->32768  mtime_changed=True  (19:24:56 -> 19:24:58)
 ## 2. 定时幂等同步：每小时把 WAL 的 mtime 刷成新时间，内容零变化
 
 $ crontab -l | grep -n "ingest.py --sync"
-21:23 * * * * /usr/bin/python3 /root/Documents/deepseek-harness/default-workspace/miyo-kb-wb/ingest.py --sync >> /root/Documents/deepseek-harness/default-workspace/miyo-kb-wb/logs/cron.log 2>&1
+21:23 * * * * /usr/bin/python3 <WORKSPACE>/<GAME_KB_WB>/ingest.py --sync >> <WORKSPACE>/<GAME_KB_WB>/logs/cron.log 2>&1
 
-$ sed -n '2976p;2980p' miyo-kb-wb/logs/cron.log
+$ sed -n '2976p;2980p' <GAME_KB_WB>/logs/cron.log
 [18:23:03] sync: 文件 824 / manifest 新增 0 / chunk 0
 [19:23:02] sync: 文件 824 / manifest 新增 0 / chunk 0
 # 两轮日志都写「manifest 新增 0 / chunk 0」（无实质变化），但库文件那一轮确实被写过：
 #   18:23 轮：kb.sqlite 主文件 mtime 停在 17:23:02 纹丝不动，kb.sqlite-wal 跳到 18:23:02
 #   19:23 轮：三个文件的 mtime 一起落在 19:23:01~02
-$ stat -c '%n  size=%s  mtime=%y' miyo-kb/index/kb.sqlite miyo-kb/index/kb.sqlite-wal miyo-kb/index/kb.sqlite-shm
-miyo-kb/index/kb.sqlite  size=1602818048  mtime=2026-11-14 19:23:01.950575713 +0800
-miyo-kb/index/kb.sqlite-wal  size=1018084992  mtime=2026-11-14 19:23:02.106577018 +0800
-miyo-kb/index/kb.sqlite-shm  size=32768  mtime=2026-11-14 19:23:01.954575746 +0800
+$ stat -c '%n  size=%s  mtime=%y' <GAME_KB>/index/kb.sqlite <GAME_KB>/index/kb.sqlite-wal <GAME_KB>/index/kb.sqlite-shm
+<GAME_KB>/index/kb.sqlite  size=1602818048  mtime=2026-11-14 19:23:01.950575713 +0800
+<GAME_KB>/index/kb.sqlite-wal  size=1018084992  mtime=2026-11-14 19:23:02.106577018 +0800
+<GAME_KB>/index/kb.sqlite-shm  size=32768  mtime=2026-11-14 19:23:01.954575746 +0800
 
 ## 3. 收尾
 

@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 # 本地实验台账（每次演示都会重建，原始输出留档在 demo_run.log）
 examples/fake-agent/.foreman-home/
+# 本机凭据（只提交 .env.example；真实值绝不进仓）
+.env
+.env.*
+!.env.example

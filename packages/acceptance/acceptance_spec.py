@@ -5,7 +5,7 @@
 ----------
 本文件是从本机生产链路上的一份「同语义实现」抽出来的参考实现，用来回答一个
 问题：**验收判据到底是怎么算的？** 它与生产侧的
-``/root/astrbot/data/tasks/acceptance_spec.py`` 行为对齐（那一侧才是 DSH 侧
+``<HOME>/astrbot/data/tasks/acceptance_spec.py`` 行为对齐（那一侧才是 DSH 侧
 真正判定 DSH 任务 verdict 的模块）；生产侧与 ``foreman_plane.acceptance``
 之间存在一处**已声明的已知差异**（见下方「与 foreman_plane 的已知差异」）。
 

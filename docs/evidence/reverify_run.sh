@@ -4,7 +4,8 @@
 # 用法： bash docs/evidence/reverify_run.sh
 #
 # 做四件事，全部是**只读**地调用生产判定链（不写上游、不装依赖、不 push）：
-#   1) 直接 import 生产侧判定函数 /root/astrbot/data/tasks/acceptance_spec.py，
+#   1) 直接 import 生产侧判定函数（默认 $HOME/astrbot/data/tasks/acceptance_spec.py，
+#      可用 ACCEPTANCE_SPEC 覆盖），
 #      对 ASCII 路径与中文路径各跑一次，原始输出落 reverify_acceptance_spec.txt
 #   2) foreman-plane CLI（生产包）verify ASCII 路径 → reverify_foreman_plane_ascii.json
 #   3) foreman-plane CLI verify 中文路径（反面对照）→ reverify_foreman_plane_chinese.json
@@ -15,9 +16,9 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
-BASE="/root/Documents/deepseek-harness/default-workspace"
-FP="/root/foreman-tasks/venv/bin/foreman-plane"
-SPEC="/root/astrbot/data/tasks/acceptance_spec.py"
+BASE="$(cd "$REPO/.." && pwd)"
+FP="${FOREMAN_PLANE_CLI:-$HOME/foreman-tasks/venv/bin/foreman-plane}"
+SPEC="${ACCEPTANCE_SPEC:-$HOME/astrbot/data/tasks/acceptance_spec.py}"
 
 ACC_EN="personal-agent-lab/docs/99-delivery-selfcheck.md::min_bytes=2500::contains=pytest::contains=全部通过::contains=踩坑::contains=对照"
 ACC_CN="personal-agent-lab/docs/99-交付自检.md::min_bytes=2500::contains=pytest::contains=全部通过::contains=踩坑::contains=对照"

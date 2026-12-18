@@ -19,7 +19,7 @@ echo "########## 1) 判据实现单测 ##########"
 echo
 
 echo "########## 2) 与外部实现逐样本比对 ##########"
-REFERENCE="${ACCEPTANCE_REFERENCE:-/root/astrbot/data/tasks/acceptance_spec.py}"
+REFERENCE="${ACCEPTANCE_REFERENCE:-${HOME:-/home/user}/astrbot/data/tasks/acceptance_spec.py}"
 if [ -f "$REFERENCE" ]; then
   ( cd "$HERE/packages/acceptance" && python3 parity_check.py --reference "$REFERENCE" \
       --base-dir "$HERE/examples/fake-agent" ) || FAIL=1

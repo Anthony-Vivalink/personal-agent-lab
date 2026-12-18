@@ -1,11 +1,12 @@
-判定源 module file : /root/astrbot/data/tasks/acceptance_spec.py
+# 脱敏说明：本留档中的本机绝对路径已统一替换为占位符（<WORKSPACE> / <HOME> 等），命令与输出内容原样保留，未删任何一行。
+判定源 module file : <HOME>/astrbot/data/tasks/acceptance_spec.py
 ACCEPT_PATH_RE     : ^[A-Za-z0-9_\-./~]{1,200}$
 判定源 sha256      : d2fb34f9292bce2e9a5e32448ee7b15daeb998b0ed8936ff8b40ce83eaf571f9
 ==================== ASCII 路径 ====================
 acceptance 串 : personal-agent-lab/docs/99-delivery-selfcheck.md::min_bytes=2500::contains=pytest::contains=全部通过::contains=踩坑::contains=对照
 {
   "ok": true,
-  "path": "/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/docs/99-delivery-selfcheck.md",
+  "path": "<WORKSPACE>/personal-agent-lab/docs/99-delivery-selfcheck.md",
   "checks": [
     {
       "name": "exists",
@@ -47,7 +48,7 @@ acceptance 串 : personal-agent-lab/docs/99-delivery-selfcheck.md::min_bytes=250
   "reason": null
 }
 acceptance_ok = True | reason = None
-产物路径  = /root/Documents/deepseek-harness/default-workspace/personal-agent-lab/docs/99-delivery-selfcheck.md
+产物路径  = <WORKSPACE>/personal-agent-lab/docs/99-delivery-selfcheck.md
 产物字节  = 22089
 产物 sha256 = 81734f191ebc063a421d263d008dbca3f770599a591f72a09f6fb57fb4e10b9f
 ==================== 中文路径（反面对照） ====================

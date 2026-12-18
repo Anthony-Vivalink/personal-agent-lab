@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "path": "/root/Documents/deepseek-harness/default-workspace/personal-agent-lab/docs/99-delivery-selfcheck.md",
+  "path": "<WORKSPACE>/personal-agent-lab/docs/99-delivery-selfcheck.md",
   "checks": [
     {
       "name": "exists",

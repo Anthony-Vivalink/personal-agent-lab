@@ -7,6 +7,25 @@
 
 ---
 
+## 0. 读法：占位符约定（公开前脱敏）
+
+本仓库按「可公开的学习仓」整理：文中凡指向**本机真实路径**的地方，统一写成占位符，脚本里的路径一律由环境变量或自身位置推导。
+
+| 占位符 | 含义 |
+| --- | --- |
+| `<WORKSPACE>` | 本机工作区根目录（个人 agent 各项目的所在目录） |
+| `<HOME>` | 本机用户主目录（agent 宿主的数据目录在这里） |
+| `<GAME_KB>` / `<GAME_KB_WB>` | 某个人游戏语料库项目目录 / 其写回收件箱目录 |
+| `<FIN_PROJ>` | 某个人金融数据项目目录 |
+| `<IM_CHANNEL_HOME>` | 某即时通讯通道的工作目录（目录名含会话 ID，一律脱敏） |
+| `<IM_OUTBOX>.py` | 统一出站队列模块（L3 私有绑定侧，不随仓公开） |
+| `<AGENT_SERVICE>` | agent 宿主的系统服务单元名 |
+| `<CRON_TABLE>` / `<CRON_DIR>` | 系统定时任务表文件 / 系统 cron 目录 |
+
+**替换规则**：路径**只换写法，不删结论、不删证据行**；所有判据结论与证据指针原样保留。
+
+---
+
 ## 1. 这是什么，为什么不做成产品
 
 这是一份**个人学习用**的沉淀：把本机这套 personal agent 的真实做法写成「能读懂 + 能跑通一次」的东西。
@@ -14,37 +33,39 @@
 **为什么不做产品：**
 
 - 这套东西的**大部分价值不在代码里，在「什么时候该信什么」的口径里**。比如「派单方说合格不算数，只有产物上的客观判据才算数」——这句话本身没有一行代码，但它是本仓库所有取舍的根。
-- 它的**运行前提是个人私有绑定**：一个 QQ 通道、一套本机目录约定、一堆个人数据。这些东西一旦产品化就要抽象、抽象就会失真。
+- 它的**运行前提是个人私有绑定**：一个即时通讯通道、一套本机目录约定、一堆个人数据。这些东西一旦产品化就要抽象、抽象就会失真。
 - 它的**失败模式是「假通过」**：一个判据写错、一个集合过滤漏了、一个兜底逻辑把空集合兜成通过 —— 表面全绿，实际结论是假的。学习材料最怕这个，所以宁可只沉淀**能当场复跑**的那部分。
 
-定位：**学习笔记 + 可运行的最小示例**。不是产品、不是发布物、暂不 push。
+定位：**可公开的学习笔记 + 可运行的最小示例**。不是产品、不做发布物；本轮只做**本地整理与本地 commit**，**不 push、不打 tag**。
 
 ---
 
 ## 2. 这套 agent 的三层图
 
 ```
-┌─ L1 治理平面（foreman-plane，已开源 MIT）───────────────────────────┐
+┌─ L1 治理平面（foreman-plane —— 本套实现中「已公开」的那部分，MIT）─┐
 │  派单 → 依赖闸门 → 执行 → 产物 → 验收判定 → 台账 → 状态折叠         │
 │  独立于 agent harness，零第三方依赖，一个进程一个文件                 │
+│  ⚠ foreman-plane 不是外部第三方参照，它就是这套 personal agent 的     │
+│    L1 层，只是把这一层单独抽出来开源（MIT / PyPI / GitHub）           │
 └───────────────────────────────────────────────────────────────────┘
                               ▲ 派单 / 回执
 ┌─ L2 运行时（本机）─────────────────────────────────────────────────┐
-│  任务卡解析 → DSH 执行体 → AstrBot 插件 → 定时回访                  │
+│  任务卡解析 → DSH 执行体 → agent 宿主插件 → 定时回访                │
 └───────────────────────────────────────────────────────────────────┘
                               ▲ 通道 / 数据 / 密钥
-┌─ L3 本机私有绑定 ──────────────────────────────────────────────────┐
-│  QQ 通道 · 股票项目 · 米游语料 · 密钥与网关                          │
+┌─ L3 本机私有绑定（不可开源）────────────────────────────────────────┐
+│  即时通讯通道 · 某个人金融数据项目 · 某个人游戏语料 · 密钥与网关      │
 └───────────────────────────────────────────────────────────────────┘
 ```
 
 | 层 | 是什么 | 证据指针 |
 | --- | --- | --- |
-| **L1 治理平面** | `foreman-plane` v0.2.0，MIT，零第三方依赖，独立于 agent harness | `/root/Documents/deepseek-harness/default-workspace/foreman-plane/pyproject.toml:6-11`（name/version/license）；`src/foreman_plane/runner.py:240-343`（`Dispatcher.dispatch` 串起全流程） |
-| **L2 运行时** | 任务卡 → 执行体 → 插件 → 回访。插件侧只做「派单 + 回执 + 审计」，判定权在 L1 | `/root/astrbot/data/plugins/astrbot_plugin_dsh_task/main.py`（1881 行，只作架构参考，本仓库不复制其代码）；`/root/astrbot/data/tasks/task_ledger.py:516`（`parse_task_card`） |
-| **L3 本机私有绑定** | QQ 通道、股票项目、米游语料、密钥/网关 | `/root/Documents/deepseek-harness/default-workspace/shared/qq_outbox.py`（统一出站队列）；`/root/Documents/deepseek-harness/default-workspace/stock/`、`miyo-kb/`；`/root/.env.gateway`（仅证明存在，内容不读不写） |
+| **L1 治理平面** | `foreman-plane` v0.3.0，MIT，零第三方依赖，独立于 agent harness；**是本套实现自身的一层**（已单独开源的那部分） | `foreman-plane/pyproject.toml:6-11`（name/version/license，本机在 `<WORKSPACE>/foreman-plane/`）；`foreman-plane/src/foreman_plane/runner.py:240-343`（`Dispatcher.dispatch` 串起全流程） |
+| **L2 运行时** | 任务卡 → 执行体 → 插件 → 回访。插件侧只做「派单 + 回执 + 审计」，判定权在 L1 | `<HOME>/astrbot/data/plugins/astrbot_plugin_dsh_task/main.py`（4481 行，只作架构参考，本仓库不复制其代码）；`<HOME>/astrbot/data/tasks/task_ledger.py:516`（`parse_task_card`） |
+| **L3 本机私有绑定** | 即时通讯通道、某个人金融数据项目、某个人游戏语料、密钥/网关（**不可开源**） | `<WORKSPACE>/shared/<IM_OUTBOX>.py`（统一出站队列）；`<WORKSPACE>/<FIN_PROJ>/`、`<GAME_KB>/`；本机凭据文件（不随仓公开，仅证明存在，内容不读不写） |
 
-**本仓库不包含**：L1 的源码（另有开源仓，本仓库只引用它的 CLI 与语义）、L2 的插件代码、L3 的任何数据与密钥。
+**本仓库不包含**：L1 的源码（**同一套实现中已单独开源的那部分**，本仓库只引用它的 CLI 与语义）、L2 的插件代码、L3 的任何数据与密钥。
 本仓库只包含：**一份学习笔记 + 一个能真跑通的最小闭环 + 一份可独立测试的判据实现**。
 
 ---
@@ -54,15 +75,19 @@
 ```
 personal-agent-lab/
 ├── README.md                    ← 本文件
+├── LICENSE                      ← 本仓库许可（MIT）
 ├── NOTICE                       ← 第三方材料的出处与许可声明
+├── .env.example                 ← 环境变量样例（只占位，无真实值）
 ├── run_all_checks.sh            ← 一条命令跑完本仓库全部自检
 ├── docs/
 │   ├── 00-架构总览.md            ← 数据流全景，每条结论带证据指针
 │   ├── 07-踩坑实录.md            ← 11 条本机真实踩坑（现象→根因→修法→证据）
 │   ├── 08-与手册对照.md          ← 与《AI Agent Handbook》8 组对照
+│   ├── 09-开源切分与脱敏清单.md   ← 三档切分 / 脱敏清单 / 分阶段计划（公开前必读）
 │   ├── 99-交付自检.md            ← 本轮交付自检（产出清单 / 测试输出 / 证据指针）
 │   ├── 99-delivery-selfcheck.md ← 上一行的 ASCII 孪生（规避验收路径正则，见踩坑⑥）
-│   └── evidence/                ← 探针原始输出留档（.txt，可原样复跑）
+│   ├── 99-delivery-selfcheck-reverify.md ← ASCII 路径机器门复验留档
+│   └── evidence/                ← 探针原始输出留档（.txt，可原样复跑；本机路径已占位符化）
 ├── packages/
 │   └── acceptance/
 │       ├── acceptance_spec.py    ← 验收判据参考实现（语义与生产侧一字对齐）
@@ -84,6 +109,7 @@ personal-agent-lab/
 ## 4. 怎么跑
 
 前置：`python3`（无第三方依赖）、`foreman-plane` 的 CLI（脚本会自动在 `PATH` 与常见 venv 位置里找，也可用 `FOREMAN_PLANE_CLI=/path/to/foreman-plane` 指定）。
+找不到 CLI 时脚本会打印明确的 `foreman-plane CLI not found` 并以退出码 127 结束；逐样本比对的外部基准可用 `ACCEPTANCE_REFERENCE=/path/to/acceptance_spec.py` 覆盖（默认取 `$HOME/astrbot/data/tasks/acceptance_spec.py`，不存在则该项跳过并明确提示）。
 
 ```bash
 # 全套自检（判据单测 + 逐样本比对 + 闭环演示）
@@ -97,12 +123,12 @@ cd packages/acceptance && python3 -m unittest discover -s . -p 'test_*.py'
 ```
 
 演示脚本默认会**清空本地实验台账**（`examples/fake-agent/.foreman-home/`）后重跑一遍；想保留上一次台账就 `KEEP_LEDGER=1 bash examples/fake-agent/run_demo.sh`。
-`FOREMAN_HOME` 指向的是**仓库自己的实验目录**，不会碰生产台账（生产台账在 `/root/foreman-tasks/home/ledger.jsonl`）。
+`FOREMAN_HOME` 指向的是**仓库自己的实验目录**，不会碰生产台账（生产台账在 `<HOME>/foreman-tasks/home/ledger.jsonl`）。
 
 ### 4.1 命名与验收约定（写死，不许含糊）
 
 1. **验收路径段必须全 ASCII**：生产侧契约正则 `^[A-Za-z0-9_\-./~]{1,200}$`
-   （`/root/astrbot/data/tasks/acceptance_spec.py:91`）**不收任何非 ASCII 字符** ——
+   （`<HOME>/astrbot/data/tasks/acceptance_spec.py:91`）**不收任何非 ASCII 字符** ——
    路径里只要有一个中文文件名，判据在**读文件之前**就被判 `acceptance_invalid`，
    产物再合格也没用（坑见 `docs/07-踩坑实录.md` ⑥）。
    所以：**验收串指向 ASCII 文件名**；中文名只作**可读副本**保留。
@@ -119,10 +145,10 @@ cd packages/acceptance && python3 -m unittest discover -s . -p 'test_*.py'
 
 ## 5. 一键跑通（真实终端输出）
 
-下面是 `bash examples/fake-agent/run_demo.sh` 在本机的真实输出（原文节选，完整版见 `examples/fake-agent/demo_run.log`；路径是本机的真实路径）：
+下面是 `bash examples/fake-agent/run_demo.sh` 在本机的真实输出（原文节选，完整版见 `examples/fake-agent/demo_run.log`；**本机路径已按第 0 节的占位符约定脱敏**，输出内容与结论未改）：
 
 ```
-foreman-plane CLI: /root/foreman-tasks/venv/bin/foreman-plane
+foreman-plane CLI: <HOME>/foreman-tasks/venv/bin/foreman-plane
 == 0. 重置本地实验台账（.../personal-agent-lab/examples/fake-agent/.foreman-home）==
 FOREMAN_HOME: .../personal-agent-lab/examples/fake-agent/.foreman-home
 ledger: .../personal-agent-lab/examples/fake-agent/.foreman-home/ledger.jsonl
@@ -190,8 +216,8 @@ path: .../examples/fake-agent/out/analysis_note.md
 [exit_code=0]
 
 == 10. 产物落盘情况 ==
--rw-r--r-- 1 root root  449 Nov 14 19:01 analysis_note.md
--rw-r--r-- 1 root root  368 Nov 14 19:01 upstream_note.md
+-rw-r--r-- 1 <USER> <GROUP>  449 Nov 14 19:01 analysis_note.md
+-rw-r--r-- 1 <USER> <GROUP>  368 Nov 14 19:01 upstream_note.md
 ```
 
 **这段输出证明了四件事**（每件都能在本仓库里复跑）：
@@ -244,19 +270,19 @@ bare_path            True   None                         Y
 
 | 没写的内容 | 原因 | 可核查的线索 |
 | --- | --- | --- |
-| 任何真实密钥、token、API key、网关鉴权头 | 脱敏红线 | 只证明 `/root/.env.gateway` 存在，不读其内容 |
-| 用户 QQ 号 / 会话 ID | 脱敏红线 | 相关脚本路径里含该数字，引用时统一写成 `<session>` 占位 |
-| 米游语料正文、角色语音、物品描述、剧情原文 | 版权 + 污染风险 | 知识库归 `miyo-kb/`，本仓库只讲**检索层的机制**（集合过滤），不抄正文 |
-| 股票标的、实盘/模拟仓数据、行情快照 | 脱敏 + 与学习无关 | 股票归 `stock/`；本仓库只把「股票项目」列为 L3 的一层 |
-| 面板 API 的自签 JWT 细节（HS256 payload 结构等） | 脱敏红线 | 本仓库不涉及面板调用 |
+| 任何真实密钥、token、API key、网关鉴权头 | 脱敏红线 | 只证明「本机凭据文件（不随仓公开）」存在，不读其内容 |
+| 用户即时通讯号 / 会话 ID | 脱敏红线 | 相关脚本路径里含该数字，引用时统一写成 `<IM_CHANNEL_HOME>` 占位 |
+| 某个人游戏语料正文、角色语音、物品描述、剧情原文 | 版权 + 污染风险 | 知识库归 `<GAME_KB>/`，本仓库只讲**检索层的机制**（集合过滤），不抄正文 |
+| 某个人金融项目的标的、实盘与模拟账本数据、行情快照 | 脱敏 + 与学习无关 | 该数据归 `<FIN_PROJ>/`；本仓库只把「某个人金融数据项目」列为 L3 的一层 |
+| 某自建面板 API 的自签令牌细节（HS256 payload 结构等） | 脱敏红线 | 本仓库不涉及面板调用 |
 | `astrbot_plugin_dsh_task/main.py` 的代码 | 架构耦合（依赖 `astrbot.api`），任务明确要求只作参考 | 只在文档里引用它的**位置与行号** |
 | 阿里云《AI Agent Handbook》原文 | 版权（Apache-2.0，允许引用但需保留声明） | 只引用 8 句 ≤30 字短句并注明出处，不复制章节正文；核对结果见 `docs/evidence/handbook_quote_check.txt` |
-| 验收判据路径含中文时的**修法**（改上游正则） | 授权范围不含 `/root/astrbot/data` | 只在本仓库侧规避（ASCII 孪生文件），改法写进 `docs/07-踩坑实录.md` ⑥ 的「修法」栏 |
+| 验收判据路径含中文时的**修法**（改上游正则） | 授权范围不含 `<HOME>/astrbot/data` | 只在本仓库侧规避（ASCII 孪生文件），改法写进 `docs/07-踩坑实录.md` ⑥ 的「修法」栏 |
 
 ---
 
 ## 8. 出处与许可
 
-- **foreman-plane**：<https://github.com/Anthony-Vivalink/foreman-plane>，MIT License，v0.2.0。本仓库引用它的 CLI、任务卡契约与验收语义，未复制其源码。
-- **阿里云《AI Agent Handbook》**：Apache License 2.0。本机离线副本位于 `/root/astrbot/data/workspaces/napcat-onebot_<session>/refs/ai-agent-handbook/repo/`（`<session>` 段含本机 QQ 号，此处脱敏；用 `ls -d /root/astrbot/data/workspaces/napcat-onebot_*/refs/ai-agent-handbook/repo` 可定位）。本仓库未复制其正文，只引用 8 句 ≤30 字短句并注明出处文件与章节；完整声明见 `NOTICE`。
-- 本仓库自身的代码：个人学习用，未指定许可证，也**不 push**。
+- **foreman-plane**：<https://github.com/Anthony-Vivalink/foreman-plane>，MIT License，v0.3.0。**它是本套 personal agent 实现的 L1 治理平面（同一套实现中已单独开源的那部分）**，不是外部第三方参照。本仓库引用它的 CLI、任务卡契约与验收语义，未复制其源码。
+- **阿里云《AI Agent Handbook》**：Apache License 2.0。本机离线副本位于 `<HOME>/astrbot/data/workspaces/<IM_CHANNEL_HOME>/refs/ai-agent-handbook/repo/`（该路径段含本机即时通讯会话 ID，此处脱敏；用 `ls -d <HOME>/astrbot/data/workspaces/<IM_CHANNEL_HOME>*/refs/ai-agent-handbook/repo` 可定位）。本仓库未复制其正文，只引用 8 句 ≤30 字短句并注明出处文件与章节；完整声明见 `NOTICE`。
+- 本仓库自身的代码：**MIT License**（见 `LICENSE`），Copyright (c) 2026 Anthony-Vivalink。本轮**只做本地整理与本地 commit**，不 push、不打 tag。

@@ -1,6 +1,6 @@
 # parity_check.py 的真实输出（本轮 2026-11-14 第二轮加固后重跑）
 # 参考实现：本仓库 packages/acceptance/acceptance_spec.py
-# 外部基准：/root/astrbot/data/tasks/acceptance_spec.py（生产侧 DSH 判定用的那份）
+# 外部基准：<HOME>/astrbot/data/tasks/acceptance_spec.py（生产侧 DSH 判定用的那份）
 # base-dir：personal-agent-lab/examples/fake-agent
 
 sample               ok     reason                       命中级别         一致

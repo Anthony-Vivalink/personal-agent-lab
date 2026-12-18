@@ -8,7 +8,7 @@
 #   KEEP_LEDGER=1 bash run_demo.sh  # 保留上一次台账
 #
 # 前置：foreman-plane 的 CLI 必须在 PATH 上，或用 FOREMAN_PLANE_CLI 指定。
-#   本机：/root/foreman-tasks/venv/bin/foreman-plane
+#   本机示例：<HOME>/foreman-tasks/venv/bin/foreman-plane（用 FOREMAN_PLANE_CLI 指定即可）
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,7 +22,7 @@ resolve_cli() {
     if command -v "$name" >/dev/null 2>&1; then command -v "$name"; return 0; fi
   done
   local cand
-  for cand in "$HERE"/../../*/venv/bin/foreman-plane /root/*/venv/bin/foreman-plane               "${HOME:-/root}"/.local/bin/foreman-plane "$HERE"/../../.venv/bin/foreman-plane; do
+  for cand in "$HERE"/../../*/venv/bin/foreman-plane "${HOME:-/home/user}"/*/venv/bin/foreman-plane  "${HOME:-/home/user}"/.local/bin/foreman-plane "$HERE"/../../.venv/bin/foreman-plane; do
     if [ -x "$cand" ]; then echo "$cand"; return 0; fi
   done
   return 1
