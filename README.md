@@ -26,7 +26,7 @@
 
 ---
 
-## 1. 这是什么，为什么不做成产品
+## 1. 这是什么，为什么不做成产品（定位：公开的学习仓）
 
 这是一份**个人学习用**的沉淀：把本机这套 personal agent 的真实做法写成「能读懂 + 能跑通一次」的东西。
 
@@ -36,7 +36,7 @@
 - 它的**运行前提是个人私有绑定**：一个即时通讯通道、一套本机目录约定、一堆个人数据。这些东西一旦产品化就要抽象、抽象就会失真。
 - 它的**失败模式是「假通过」**：一个判据写错、一个集合过滤漏了、一个兜底逻辑把空集合兜成通过 —— 表面全绿，实际结论是假的。学习材料最怕这个，所以宁可只沉淀**能当场复跑**的那部分。
 
-定位：**可公开的学习笔记 + 可运行的最小示例**。不是产品、不做发布物；本轮只做**本地整理与本地 commit**，**不 push、不打 tag**。
+定位：**可公开的学习笔记 + 可运行的最小示例**。不是产品、不做发布物。2026-12-18 首次公开：<https://github.com/Anthony-Vivalink/personal-agent-lab>。
 
 ---
 
@@ -285,4 +285,4 @@ bare_path            True   None                         Y
 
 - **foreman-plane**：<https://github.com/Anthony-Vivalink/foreman-plane>，MIT License，v0.3.0。**它是本套 personal agent 实现的 L1 治理平面（同一套实现中已单独开源的那部分）**，不是外部第三方参照。本仓库引用它的 CLI、任务卡契约与验收语义，未复制其源码。
 - **阿里云《AI Agent Handbook》**：Apache License 2.0。本机离线副本位于 `<HOME>/astrbot/data/workspaces/<IM_CHANNEL_HOME>/refs/ai-agent-handbook/repo/`（该路径段含本机即时通讯会话 ID，此处脱敏；用 `ls -d <HOME>/astrbot/data/workspaces/<IM_CHANNEL_HOME>*/refs/ai-agent-handbook/repo` 可定位）。本仓库未复制其正文，只引用 8 句 ≤30 字短句并注明出处文件与章节；完整声明见 `NOTICE`。
-- 本仓库自身的代码：**MIT License**（见 `LICENSE`），Copyright (c) 2026 Anthony-Vivalink。本轮**只做本地整理与本地 commit**，不 push、不打 tag。
+- 本仓库自身的代码：**MIT License**（见 `LICENSE`），Copyright (c) 2026 Anthony。2026-12-18 首次公开：<https://github.com/Anthony-Vivalink/personal-agent-lab>。

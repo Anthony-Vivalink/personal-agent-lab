@@ -2,7 +2,7 @@ NOTICE —— personal-agent-lab 的第三方出处与许可声明
 ===================================================
 
 本仓库（personal-agent-lab）自身的代码采用 **MIT License**（见 `LICENSE`，Copyright (c) 2026
-Anthony-Vivalink），是**个人学习用**的沉淀。本轮只做本地整理与本地 commit，**不 push** 到任何远端。
+Anthony），是**个人学习用**的沉淀。2026-12-18 首次公开：<https://github.com/Anthony-Vivalink/personal-agent-lab>。
 本文件只声明本仓库**引用**（而非复制）的第三方材料。
 
 本文件中的本机路径按仓库的占位符约定书写（`<WORKSPACE>` / `<HOME>` 等，见 README 第 0 节），
