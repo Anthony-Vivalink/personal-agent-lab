@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# reverify_run.sh —— ASCII 路径的真实机器门复验脚本（T-20261114-27）
+# reverify_run.sh —— ASCII 与中文路径的历史对照（T-20261114-27 未运行，实际为 T-20261114-28）
 #
 # 用法： bash docs/evidence/reverify_run.sh
 #
-# 做四件事，全部是**只读**地调用生产判定链（不写上游、不装依赖、不 push）：
+# 只读取外部判据实现，但会覆盖下列历史输出；请在副本中运行。
 #   1) 直接 import 生产侧判定函数（默认 $HOME/astrbot/data/tasks/acceptance_spec.py，
 #      可用 ACCEPTANCE_SPEC 覆盖），
 #      对 ASCII 路径与中文路径各跑一次，原始输出落 reverify_acceptance_spec.txt
@@ -11,7 +11,7 @@
 #   3) foreman-plane CLI verify 中文路径（反面对照）→ reverify_foreman_plane_chinese.json
 #   4) 本仓库全套自检 run_all_checks.sh → reverify_run_all_checks.log
 #
-# 退出码：0 = ASCII 路径两条链都判通过；非 0 = 有失败项，看下面的 rc 打印。
+# 退出码：0 表示 Python 进程、ASCII 路径 CLI 与自检正常退出；判据结果和中文对照需另查输出。
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -20,8 +20,8 @@ BASE="$(cd "$REPO/.." && pwd)"
 FP="${FOREMAN_PLANE_CLI:-$HOME/foreman-tasks/venv/bin/foreman-plane}"
 SPEC="${ACCEPTANCE_SPEC:-$HOME/astrbot/data/tasks/acceptance_spec.py}"
 
-ACC_EN="personal-agent-lab/docs/99-delivery-selfcheck.md::min_bytes=2500::contains=pytest::contains=全部通过::contains=踩坑::contains=对照"
-ACC_CN="personal-agent-lab/docs/99-交付自检.md::min_bytes=2500::contains=pytest::contains=全部通过::contains=踩坑::contains=对照"
+ACC_EN="personal-agent-lab/docs/archive/verification.md::min_bytes=2500::contains=pytest::contains=全部通过::contains=踩坑::contains=对照"
+ACC_CN="personal-agent-lab/docs/archive/验证记录.md::min_bytes=2500::contains=pytest::contains=全部通过::contains=踩坑::contains=对照"
 
 FAIL=0
 
@@ -66,7 +66,7 @@ echo "########## 3) foreman-plane verify · 中文路径（反面对照） #####
 rc3=$?
 echo "rc=$rc3"
 cat "$HERE/reverify_foreman_plane_chinese.json"
-echo "（中文路径预期 rc=3 / acceptance_invalid；rc=3 不算失败，见复验文件第 4 节）"
+echo "（中文路径预期 rc=3 / acceptance_invalid；rc=3 不算失败，见 docs/archive/path-check.md）"
 
 echo
 echo "########## 4) 本仓库全套自检 run_all_checks.sh ##########"

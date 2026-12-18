@@ -4,13 +4,13 @@
 用途：验收判据一旦有「两份实现」，就必须有一道防漂移的护栏。本脚本直接比对：
 
     本仓库 packages/acceptance/acceptance_spec.py   （参考实现）
-    --reference 指向的外部模块                        （默认：本机生产侧那份）
+    --reference 指向的外部模块                        （默认：部署环境中的实现）
 
 用法：
     python3 parity_check.py --reference /path/to/acceptance_spec.py \
         --base-dir /path/to/some/dir
 
-比对口径（2026-11-14 第二轮加严）
+比较哪些字段（2026-11-14 扩展）
 --------------------------------
 除了比 ``ok`` / ``reason`` / 每条判据的通过与否，还比**命中级别**
 （``matched``）：本仓库在 contains 分支回填 ``matched`` 与 ``matched_value``，
@@ -94,7 +94,7 @@ def main() -> int:
     ref = load_module(ref_path)
 
     samples = [
-        # —— 基础组（第一轮就有，数字保持不变，便于第一轮证据指针继续成立）——
+        # —— 基础组（保留原有编号，便于对照历史日志）——
         ("plain", "out/analysis_note.md::min_bytes=400::contains=结论::contains=闭环", 0),
         ("quoted", 'out/analysis_note.md::contains="结论"', 0),
         ("quoted_cn", "out/analysis_note.md::contains=「结论」", 0),
@@ -105,7 +105,7 @@ def main() -> int:
         ("exit_code_ok", "out/analysis_note.md::exit_code=0", 0),
         ("exit_code_bad", "out/analysis_note.md::exit_code=1", 0),
         ("bare_path", "out/analysis_note.md", 0),
-        # —— 扩展组（第二轮补：五种引号 / 空引号值 / min_bytes 边界 / 未命中）——
+        # —— 扩展组（新增覆盖：五种引号 / 空引号值 / min_bytes 边界 / 未命中）——
         ("quoted_ascii_single", "out/analysis_note.md::contains='结论'", 0),
         ("quoted_cjk_double", "out/analysis_note.md::contains=“结论”", 0),
         ("quoted_cjk_single", "out/analysis_note.md::contains=‘结论’", 0),
@@ -121,7 +121,7 @@ def main() -> int:
 
     target = Path(args.base_dir) / "out" / "analysis_note.md" if args.base_dir else None
     if not target or not target.is_file() or target.stat().st_size != 449:
-        print("需要本轮 449 字节的 analysis_note.md，请先跑 run_demo.sh 并指定 --base-dir", file=sys.stderr)
+        print("需要新生成的 449 字节 analysis_note.md，请先跑 run_demo.sh 并指定 --base-dir", file=sys.stderr)
         return 2
     digest = hashlib.sha256(target.read_bytes()).hexdigest()
     samples = [(name, acc.replace("__SHA__", digest), rc) for name, acc, rc in samples]

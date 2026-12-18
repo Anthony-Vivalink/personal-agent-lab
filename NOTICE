@@ -1,12 +1,12 @@
-NOTICE —— personal-agent-lab 的第三方出处与许可声明
+NOTICE —— personal-agent-lab 的来源与许可声明
 ===================================================
 
 本仓库（personal-agent-lab）自身的代码采用 **MIT License**（见 `LICENSE`，Copyright (c) 2026
-Anthony），是**个人学习用**的沉淀。2026-12-18 首次公开：<https://github.com/Anthony-Vivalink/personal-agent-lab>。
-本文件只声明本仓库**引用**（而非复制）的第三方材料。
+Anthony），用于学习和复现实验。2026-12-18 首次公开：<https://github.com/Anthony-Vivalink/personal-agent-lab>。
+本文件只声明本仓库**引用**（而非复制）的材料及其与本项目的关系。
 
-本文件中的本机路径按仓库的占位符约定书写（`<WORKSPACE>` / `<HOME>` 等，见 README 第 0 节），
-**只换写法、不删结论**；涉及会话目录的路径一律写成 `<IM_CHANNEL_HOME>`。
+本文件中的本机路径按仓库的占位符约定书写（`<WORKSPACE>` / `<HOME>` 等，见 docs/README.md 的来源与占位符），
+保留原有结论和来源；涉及会话目录的路径一律写成 `<IM_CHANNEL_HOME>`。
 
 1) 阿里云《AI Agent Handbook》
 -----------------------------
@@ -17,7 +17,7 @@ Anthony），是**个人学习用**的沉淀。2026-12-18 首次公开：<https:
    `ls -d <HOME>/astrbot/data/workspaces/<IM_CHANNEL_HOME>*/refs/ai-agent-handbook/repo` 可定位）
 许可证原文：上述副本内的 LICENSE 文件。
 
-本仓库**未复制**手册正文。docs/08-与手册对照.md 中引用了 8 句 ≤30 字的短句，
+本仓库**未复制**手册正文。docs/handbook.md 中引用了 8 句 ≤30 字的短句，
 每句都注明了出处文件与章节；这 8 句已逐句回离线副本做**子串**核对，
 核对输出留档在 docs/evidence/handbook_quote_check.txt（结果：0 条不一致）。
 
@@ -42,7 +42,7 @@ Anthony），是**个人学习用**的沉淀。2026-12-18 首次公开：<https:
 
 4) 脱敏口径
 -----------
-本仓库任何文件都不包含：真实密钥 / token / 账号、用户即时通讯号与会话 ID、
-某个人游戏语料正文、某个人金融项目的标的与账本数据。涉及会话目录的路径一律写成
+本仓库任何文件都不包含：真实密钥 / token / 账号、私人即时通讯账号与会话 ID、
+私人游戏语料正文、私人金融项目的标的与账本数据。涉及会话目录的路径一律写成
 `<IM_CHANNEL_HOME>`，涉及本机目录的路径一律写成占位符（`<WORKSPACE>` / `<HOME>` 等），
 仓库内产物的路径只写相对路径。

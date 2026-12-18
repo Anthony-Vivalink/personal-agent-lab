@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""fake_agent.py —— 不依赖 DeepSeek Harness 的最小假 agent。
+"""模拟执行程序：写出符合格式要求的文件，不调用模型。
 
-它做三件事，刻意不含任何模型调用：
+这段程序演示文件检查流程，不读取上游数据，也不判断分析是否正确。
 
 1. 从任务卡正文里读出【验收】判据串（``path::key=value::key=value``）；
-2. 按判据**产出一个真实文件**（真的落盘、真的写满 min_bytes、真的包含每个
-   contains 子串）；
-3. 打印一张回执（产物路径 / 字节数 / 逐条判据的自查结果）。
+2. 逐字写入 contains 指定的子串；
+   若字节数不足 min_bytes，则补齐长度；
+3. 输出文件路径、字节数和每条判据的自检结果。
 
-它**不**调用 foreman_plane，也不 import 任何本机私有模块 —— 这正是要点：
-产物是否合格，由派单方（foreman-plane）拿**同一张任务卡**独立判定，
-执行体自己的回执不算数。
+脚本不导入 foreman_plane 或私有模块。
+foreman-plane 使用相同的任务卡独立检查文件，
+不会把脚本打印的自评当作验收结果。
 
 用法（foreman-plane 会这样调）：
     python3 fake_agent.py "<任务卡正文>"
@@ -23,10 +23,10 @@ import re
 import sys
 from pathlib import Path
 
-#: 与 foreman_plane.contract 同款的任务卡标记（只认 bracketed 形式 + 冒号形式）。
+#: 与 foreman_plane.contract 相同的任务卡标记（只认 bracketed 形式 + 冒号形式）。
 _MARKER = re.compile(r"[【\[]\s*(?:验收|acceptance)\s*[】\]]\s*[:：]?\s*", re.IGNORECASE)
 
-#: 判据路径段允许的字符集（与 foreman_plane.contract.ACCEPT_PATH_RE 同款）。
+#: 判据路径段允许的字符集（与 foreman_plane.contract.ACCEPT_PATH_RE 相同）。
 _PATH_RE = re.compile(r"^[A-Za-z0-9_\-./~]{1,200}$")
 
 
@@ -72,7 +72,7 @@ def _as_int(value: str) -> int | None:
 
 
 def build_body(criteria: list[tuple[str, str]], task_text: str) -> str:
-    """造出产物正文：每个 contains 子串都逐字出现，长度补到 min_bytes。"""
+    """生成演示文本：每个 contains 子串都逐字出现，长度补到 min_bytes。"""
     contains = [val for name, val in criteria if name.strip().lower() == "contains"]
     min_bytes = 0
     for name, val in criteria:
@@ -97,8 +97,8 @@ def build_body(criteria: list[tuple[str, str]], task_text: str) -> str:
     if not contains:
         lines.append("- （本任务未声明 contains 判据）")
     lines += ["", "## 闭环", "",
-              "- 本文件的存在与内容，由派单方 foreman-plane 用同一张任务卡的判据独立判定；",
-              "- 执行体自身的回执不参与判定。", ""]
+              "- 本文件的存在与内容，由调度器 foreman-plane 用同一张任务卡的判据独立判定；",
+              "- 执行体自身的自评不参与判定。", ""]
 
     body = "\n".join(lines)
     if len(body.encode("utf-8")) < min_bytes:
@@ -122,7 +122,7 @@ def main(argv: list[str]) -> int:
         print(f"invalid acceptance path: {path!r}", file=sys.stderr)
         return 2
 
-    # 契约的路径正则只管语法；实际写入另以派单 workdir 为界。
+    # 契约的路径正则只管语法；实际写入另限制在任务工作目录内。
     base = Path.cwd().resolve()
     relative = Path(path)
     try:
@@ -168,7 +168,7 @@ def main(argv: list[str]) -> int:
         if not ok:
             rc = 1
 
-    print(f"fake-agent: self-check rc={rc} (注意：这只影响退出码，判定权在派单方)")
+    print(f"fake-agent: self-check rc={rc} (自检只影响退出码，文件由调度器独立检查)")
     return rc
 
 

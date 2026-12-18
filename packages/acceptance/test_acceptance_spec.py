@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """test_acceptance_spec.py —— 参考实现的单测。
 
-跑法（本机 pytest 未装，见 docs/99-delivery-selfcheck.md）：
+运行方式：
 
     python3 -m unittest test_acceptance_spec -v            # 在 packages/acceptance 下
     python3 -m unittest discover -s packages/acceptance -p 'test_*.py' -v   # 在仓库根下
 
-为什么用标准库 unittest 而不是 pytest
+依赖与测试发现
 --------------------------------------
-本机 ``python3 -m pytest --version`` 的真实输出是 ``No module named pytest``，
-而本轮授权范围明确禁止安装依赖（不 pip / 不 apt / 不装 venv 凑假输出）。
-所以这批用例写成标准库 ``unittest.TestCase``、文件名 ``test_*.py`` ——
-**将来装上 pytest，同一批用例可以被 pytest 直接收集**，不需要改写。
-本文件的断言只依赖标准库。
+使用标准库 ``unittest.TestCase``，不需要安装 pytest。
+历史环境报告 ``No module named pytest``，且不能安装额外依赖，
+详见 docs/archive/verification.md。文件采用 ``test_*.py`` 命名，
+也可以由 pytest 直接发现。
 
-覆盖矩阵（第二轮补齐的用例见 ``# ── 第二轮补齐 ──`` 分隔线）
+
+覆盖范围
 ------------------------------------------------------------
     contains 原样命中 / 不命中 / 五种引号各一条 / 不成对引号 / 空值 / 空引号值
     contains 命中回填 matched + matched_value（literal 与 stripped_quotes 各一）
@@ -147,7 +147,7 @@ class AcceptanceTest(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertEqual(res["reason"], spec.REASON_CRITERION_FAILED)
 
-    # ── contains 命中证据回填（第二轮补齐）──
+    # ── contains 命中证据回填──
     def test_contains_literal_hit_reports_matched_literal(self):
         """原样命中必须回填 matched="literal" 与非空 matched_value。"""
         res = spec.verify("a.md::contains=结论", exit_code=0, base_dir=self.base)

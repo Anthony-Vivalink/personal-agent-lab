@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# run_demo.sh —— 把 fake-agent 的完整闭环真跑一遍，并把真实终端输出打出来。
+# run_demo.sh —— 运行模拟任务，显示每一步的输出与退出码。
 #
-#   闭环 = 派单 -> 依赖闸门 -> 执行 -> 产物 -> 验收判定 -> 台账事件
+#   流程：提交任务 -> 依赖闸门 -> 执行 -> 产物 -> 验收判定 -> 台账事件
 #
 # 用法：bash run_demo.sh。每次只重建脚本旁的 out/ 和 .foreman-home/。
 set -euo pipefail
 HERE="$(realpath -e -- "${BASH_SOURCE[0]}")"; HERE="$(dirname -- "$HERE")"
-# 不继承外部台账路径，也不复用上轮事件或产物。
+# 不继承外部台账路径，也不复用旧事件或产物。
 export FOREMAN_HOME="$HERE/.foreman-home"
 export PYTHONDONTWRITEBYTECODE=1
 export FOREMAN_ACTOR="${FOREMAN_ACTOR:-lab}"
@@ -63,23 +63,23 @@ run "1. 上游任务 T-20261114-9002（无依赖，应放行并通过）" 0 \
 run "2. 下游任务 T-20261114-9001（依赖 9002，闸门放行后执行并通过）" 0 \
   dispatch --file "$HERE/task_card.md" --agent fake --workdir "$HERE"
 
-run "3. 重复派单 T-20261114-9001（应被 duplicate_task 拦下）" 2 \
+run "3. 重复提交 T-20261114-9001（应被 duplicate_task 拦下）" 2 \
   dispatch --file "$HERE/task_card.md" --agent fake --workdir "$HERE"
 
 run "4. 依赖不存在的 T-20261114-9003（应被依赖闸门拦下）" 2 \
   dispatch --file "$HERE/task_card_blocked.md" --agent fake --workdir "$HERE"
 
-run "5. 再派一次 T-20261114-9003（注意：不是 duplicate_task —— blocked 不算已派单）" 2 \
+run "5. 重试 T-20261114-9003（blocked 未启动任务，预期仍为 dependency_unknown）" 2 \
   dispatch --file "$HERE/task_card_blocked.md" --agent fake --workdir "$HERE"
 
 run "6. 台账事件流：T-20261114-9001" 0 ledger show T-20261114-9001
 run "7. 台账事件流：T-20261114-9003（只有 blocked，没有 dispatch）" 0 ledger show T-20261114-9003
 run "8. 台账汇总" 0 ledger list
-run "9. 独立验收判定（派单方视角，不看执行体回执）" 0 \
+run "9. 独立验收（调度器直接检查文件）" 0 \
   verify --acceptance "out/analysis_note.md::min_bytes=400::contains=结论::contains=闭环" --base-dir "$HERE"
-echo "== 10. 产物落盘情况 =="
+echo "== 10. 检查输出文件 =="
 if [[ ! -s "$HERE/out/upstream_note.md" || ! -s "$HERE/out/analysis_note.md" || -e "$HERE/out/blocked_note.md" ]]; then
-  echo "[UNEXPECTED] 缺少本轮上下游产物，或被拦任务产生了文件" >&2
+  echo "[UNEXPECTED] 缺少新生成的上游或下游文件，或被拦任务产生了文件" >&2
   exit 1
 fi
 ls -l "$HERE/out/"

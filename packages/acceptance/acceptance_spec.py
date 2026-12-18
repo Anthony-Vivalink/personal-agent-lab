@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""acceptance_spec.py —— 验收判据的**参考实现**（学习用抽取版）。
+"""验收判据参考实现：解析任务卡中的条件并逐条检查文件。
 
 来源与定位
 ----------
-本文件是从本机生产链路上的一份「同语义实现」抽出来的参考实现，用来回答一个
-问题：**验收判据到底是怎么算的？** 它与生产侧的
-``<HOME>/astrbot/data/tasks/acceptance_spec.py`` 行为对齐（那一侧才是 DSH 侧
-真正判定 DSH 任务 verdict 的模块）；生产侧与 ``foreman_plane.acceptance``
-之间存在一处**已声明的已知差异**（见下方「与 foreman_plane 的已知差异」）。
+本模块按 DeepSeek Harness（DSH）部署中的判定规则独立实现，
+用于示范如何解释验收结果。对应的部署模块为
+``<HOME>/astrbot/data/tasks/acceptance_spec.py``。
+部署模块与 ``foreman_plane.acceptance`` 处理引号和空串的方式不同，
+详见下方「与 foreman_plane 的已知差异」。
 
 判据语法
 --------
@@ -29,10 +29,10 @@ contains 的**两级匹配**
         （ASCII 双引号 " "、ASCII 单引号 ' '、中文书名号 「 」、
           中文双引号 “ ”、中文单引号 ‘ ’），剥后长度必须 >= 1 才参与匹配。
 
-为什么要有第 2 级：派单方常把中文子串写成 ``contains="谱系矩阵"``，旧逻辑把
+为什么要有第 2 级：任务卡常把中文子串写成 ``contains="谱系矩阵"``，旧逻辑把
 引号当字面量去匹配 → 0 命中 → 产物明明合格却被判 fail（假失败）。
 
-命中证据一律回填（2026-11-14 第二轮加）
+如何查看命中证据（2026-11-14 增加）
 --------------------------------------
 ``checks`` 里那条 contains 判据**无论哪一级命中**，都回填可审计字段：
 
@@ -44,22 +44,22 @@ contains 的**两级匹配**
 
 动机：foreman 侧那份实现的 contains 分支里 ``actual`` 是**恒为 None** 的展示层
 字段（真正的判断是 ``passed = str(expected) in text``），所以「actual=None 且
-ok=True」不是假通过，但**命中证据不可见** —— 与本仓库踩坑②「判定逻辑凭空造
+ok=True」不是假通过，但**命中证据不可见** —— 与 docs/incidents.md 案例 ②「判定逻辑凭空造
 证据」同族风险：读者看到 ok=True 却拿不出「到底命中了什么」。
 
-本仓库的做法：命中与否都显式留痕。**判定语义（ok / reason）一字未改**，
+本仓库的做法：命中与否都显式留痕。**审计字段不改变判定结果（ok / reason）**，
 只多回填审计字段；与外部基准的逐样本比对（``parity_check.py``）会把命中级别
 归一后一起比，防止「审计字段」悄悄变成「语义漂移」。
 
 另有一处**收紧**：expected 为空串（``contains=`` 后面什么都没有）判不通过 ——
 旧行为是空串恒真（vacuous pass），属于畸形判据静默放行，按 fail-closed 处理。
 
-与 foreman_plane 的已知差异（如实声明，不偷改对侧）
+与 foreman_plane 的已知差异
 --------------------------------------------------
 ``foreman_plane.acceptance`` 的 contains 是**严格匹配**（不剥引号）、空串按
 「恒真」处理。本实现比它**宽松一档**、**收紧一档**：带成对引号时剥引号后能命中
-就算通过；空串判不通过。本机生产链路上判 DSH 任务 verdict 走的是这一档语义，
-foreman 侧生产链路上并不调用 acceptance.verify，所以这档差异只影响比对脚本。
+就算通过；空串判不通过。DSH 任务采用这里的语义。历史部署中的
+foreman 流程不调用 acceptance.verify，当时这处差异只影响比对。
 
 reason 取值
 -----------
@@ -249,7 +249,7 @@ def _verify_impl(raw_path, criteria, exit_code, base_dir):
                     # 命中也要留痕：原样命中（literal）
                     check_extra = {"matched": "literal", "matched_value": raw}
                 else:
-                    # 第二级：剥掉两端成对引号再匹配一次（派单方常写 contains="中文串"）
+                    # 第二级：剥掉两端成对引号再匹配一次（任务卡常写 contains="中文串"）
                     stripped = _strip_paired_quotes(raw)
                     if stripped is not None and stripped in text:
                         passed = True
