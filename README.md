@@ -2,11 +2,11 @@
 
 Agent 说「完成了」，磁盘上却没有结果文件。你的程序会把这次任务算作成功吗？
 
-这是给开发和调试 Agent 的人准备的实验仓。你可以不接模型，跑一次任务调度，看程序怎样独立检查文件；也可以从 [17 个故障案例](docs/incidents.md) 找到误判的原因和验证方法。
+这是给开发和调试 Agent 的人准备的实验仓。你可以不接模型，跑一次任务调度，看程序怎样独立检查文件；也可以从 [18 个故障案例](docs/incidents.md) 找到误判的原因和验证方法。
 
 ## 30 秒快速开始
 
-以下命令适用于 Linux，需要 Git、Bash、**Python 3.10 或更高版本**（含 `venv`、`pip`）和 GNU `realpath`。macOS 未验证，`realpath` 需支持 `-e` 和 `-m`。演示使用 [foreman-plane](https://github.com/Anthony-Vivalink/foreman-plane) v0.3.0，不需要模型账号或密钥。
+以下命令适用于 Linux，需要 Git、Bash、**Python 3.10 或更高版本**（含 `venv`、`pip`）和 GNU `realpath`。macOS 未验证，`realpath` 需支持 `-e` 和 `-m`。演示使用 [foreman-plane](https://github.com/Anthony-Vivalink/foreman-plane) v0.4.0，不需要模型账号或密钥。
 
 **运行前注意**：演示会清空并重建 `examples/fake-agent/` 下的 `out/` 和 `.foreman-home/`。不要在其中存放自己的文件，也不要在同一份仓库里并行运行。
 
@@ -15,7 +15,7 @@ git clone https://github.com/Anthony-Vivalink/personal-agent-lab.git
 cd personal-agent-lab
 python3 -m venv .venv
 source .venv/bin/activate
-python3 -m pip install foreman-plane==0.3.0
+python3 -m pip install foreman-plane==0.4.0
 bash run_all_checks.sh
 ```
 
@@ -36,6 +36,26 @@ blocked: dependency_unknown
 **为什么被拦了三次还算通过？** 第 3 步重复提交了已经执行的任务；第 4、5 步提交的是同一个缺少上游依赖的任务。脚本不仅检查三次是否都返回 2，还逐次核对 `blocked:` 后的原因。后两次原因相同，说明第一次被拦没有消耗重试机会。其他步骤的退出码也要符合预期，脚本才会成功退出。
 
 如果出现 `[skip]`，表示没有找到可选的外部判据实现，最后一行只指已运行的检查。详见[如何核对结果](docs/README.md)。
+
+### 拿 stage 兜底自己试一次
+
+当工具 shell 丢失收据文件描述符（`os.fstat` 报 `Bad file descriptor`）时，不要裸写最终目录，改用 `stage-path` 计算隔离区地址并只写 stage 副本。下面这段在临时目录里演示：往 stage 写入报告并通过独立验收后，最终目标文件仍未被直接改动（无需模型或外部服务）：
+
+```bash
+TMP=$(mktemp -d)
+ATT="$TMP/attempt"
+FINAL="$TMP/final/report.md"
+mkdir -p "$ATT" "$TMP/final"
+STAGED=$(foreman-plane stage-path "$FINAL" --attempt-dir "$ATT" --mkdir-parents --json \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["staged"])')
+printf 'stage 兜底验证\n' > "$STAGED"
+foreman-plane verify --base-dir "$(dirname "$STAGED")" \
+  --acceptance "report.md::min_bytes=1::contains=stage"
+test ! -e "$FINAL" && echo "final 未被直接改动"
+rm -rf "$TMP"
+```
+
+这里的 `verify` 只负责独立检查 stage 文件；真正由治理平面把验收通过的 stage 副本发布到最终目标，是在任务提交阶段完成的。如果目录此前被标为 untrusted（未预填副本），必须先从已验证快照拷入完整目录树再覆盖改动文件，不能只在 stage 放改过的几个文件。背景与边界见[案例 ⑱](docs/incidents.md#stage-e2e-budget)和[发布说明](docs/release-notes/2026-12-26-r32.md)。
 
 ## 四个核心概念
 
